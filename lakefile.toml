@@ -1,0 +1,6 @@
+name = "SboxAES108"
+version = "1.0.0"
+defaultTargets = ["SboxAES108"]
+
+[[lean_lib]]
+name = "SboxAES108"

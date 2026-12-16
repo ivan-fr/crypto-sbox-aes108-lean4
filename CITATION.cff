@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use these formally verified cryptographic S-box circuits or Lean 4 proofs, please cite this work."
+title: "Formally Verified Record Combinational Circuits for the AES, Dillon APN, and Masking S-Boxes in Pure-Kernel Lean 4"
+type: software
+authors:
+  - family-names: "Bešević"
+    given-names: "Ivan"
+    affiliation: "Independent Researcher"
+    orcid: "https://orcid.org/0009-0004-4124-1465"
+    email: "b.ivan.fr@gmail.com"
+license: MIT
+date-released: "2026-12-16"
+keywords:
+  - AES S-box
+  - multiplicative complexity
+  - AND-depth
+  - Dillon 6-bit APN permutation
+  - FIDES S-box
+  - SM4 S-box
+  - Lean 4
+  - formal verification
