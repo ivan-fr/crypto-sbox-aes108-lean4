@@ -53,12 +53,20 @@ jobs:
         run: lake build
       - name: Verify #print axioms (strictly standard Lean axioms)
         run: |
-          OUT=$(lake env lean SboxAES108/Audit.lean)
-          echo "$OUT"
-          if echo "$OUT" | grep -qE "sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler|axiom"; then
-            echo "ERROR: Forbidden axiom detected!"
-            exit 1
-          fi
+          lake env lean SboxAES108/Audit.lean | tee /tmp/axioms.txt
+          python3 - <<'PYEOF'
+          import re, sys
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          lines = [l.strip() for l in open("/tmp/axioms.txt") if "depends on axioms:" in l]
+          assert len(lines) == 10, f"Expected 10 audited theorems, got {len(lines)}"
+          for l in lines:
+              m = re.search(r"\[(.*?)\]", l)
+              axs = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              if not axs.issubset(allowed):
+                  print(f"ERROR: Non-standard axiom in: {l}")
+                  sys.exit(1)
+          print("[PASS] All 10 master theorems depend strictly on standard Lean 4.37.0 axioms.")
+          PYEOF
       - name: Nested-comment-aware forbidden-token scan
         run: |
           python3 - <<'EOF'
