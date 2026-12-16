@@ -1,12 +1,12 @@
 import SboxAES108.CryptoProps
 
 /-!
-# Certified 11-AND Dillon / FIDES 6-Bit APN Circuits (`AD = 3`)
+# Certified 11-AND Exact Dillon (2010) & Open Butterfly EA-Class 6-Bit APN Circuits (`AD = 3`)
 -/
 
 namespace SboxAES108
 
-def dillonFides11Circuit : Circuit where
+def dillon2010_11Circuit : Circuit where
   nIn := 6
   nOut := 6
   gates := [
@@ -57,53 +57,53 @@ def dillonFides11Circuit : Circuit where
   ]
   outputs := [44, 41, 30, 46, 38, 49]
 
-private def dillonFides11AdTrace : Array (Array Nat) := #[
+private def dillon2010_11AdTrace : Array (Array Nat) := #[
   #[0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1],
   #[1, 1, 2, 2, 2, 1, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2],
   #[2, 3, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 3, 2, 3, 3],
   #[3, 3]
 ]
 
-private def dillonFides11LdTrace : Array (Array Nat) := #[
+private def dillon2010_11LdTrace : Array (Array Nat) := #[
   #[0, 0, 0, 0, 0, 0, 1, 2, 1, 3, 3, 2, 3, 4, 1, 4],
   #[3, 4, 5, 5, 5, 4, 6, 7, 7, 7, 5, 6, 7, 6, 7, 8],
   #[7, 8, 9, 8, 8, 8, 8, 9, 10, 11, 9, 10, 11, 7, 11, 9],
   #[10, 11]
 ]
 
-theorem dillonFides11_metrics :
-    dillonFides11Circuit.wf = true ∧
-    dillonFides11Circuit.totalGates = 44 ∧
-    dillonFides11Circuit.countAnd = 11 ∧
-    dillonFides11Circuit.countXor = 33 ∧
-    dillonFides11Circuit.countXnor = 0 ∧
-    dillonFides11Circuit.countNot = 0 ∧
-    dillonFides11Circuit.andDepth = 3 ∧
-    dillonFides11Circuit.logicDepth = 11 :=
+theorem dillon2010_11_metrics :
+    dillon2010_11Circuit.wf = true ∧
+    dillon2010_11Circuit.totalGates = 44 ∧
+    dillon2010_11Circuit.countAnd = 11 ∧
+    dillon2010_11Circuit.countXor = 33 ∧
+    dillon2010_11Circuit.countXnor = 0 ∧
+    dillon2010_11Circuit.countNot = 0 ∧
+    dillon2010_11Circuit.andDepth = 3 ∧
+    dillon2010_11Circuit.logicDepth = 11 :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl,
-   Circuit.andDepth_eq_of_trace dillonFides11Circuit dillonFides11AdTrace 3 rfl rfl rfl rfl,
-   Circuit.logicDepth_eq_of_trace dillonFides11Circuit dillonFides11LdTrace 11 rfl rfl rfl rfl⟩
+   Circuit.andDepth_eq_of_trace dillon2010_11Circuit dillon2010_11AdTrace 3 rfl rfl rfl rfl,
+   Circuit.logicDepth_eq_of_trace dillon2010_11Circuit dillon2010_11LdTrace 11 rfl rfl rfl rfl⟩
 
-private def dillonFides11WireTrace : Array (Array (BitVec 64)) := #[
+private def dillon2010_11WireTrace : Array (Array (BitVec 64)) := #[
   #[0xaaaaaaaaaaaaaaaa#64, 0xcccccccccccccccc#64, 0xf0f0f0f0f0f0f0f0#64, 0xff00ff00ff00ff00#64, 0xffff0000ffff0000#64, 0xffffffff00000000#64, 0x6666666666666666#64, 0x9696969696969696#64, 0x8888888888888888#64, 0x8282828282828282#64, 0x8484848484848484#64, 0x7777777788888888#64, 0xbbbbbbbb44444444#64, 0x39393939c6c6c6c6#64, 0xf0ff0f00f0ff0f0#64, 0x8b8b74748b8b7474#64],
   #[0x8877887777887788#64, 0x1ee11ee1e11ee11e#64, 0x909303082824444#64, 0xa811460810a6014#64, 0x18211821c006c006#64, 0x7d827d827d827d82#64, 0x770369e2fc881d96#64, 0x87f399120c78ed66#64, 0xe195ff746a1e8b00#64, 0xbbcfa52e3044d15a#64, 0xf60909f6f60909f6#64, 0xee2811d7360fc9f0#64, 0x4482bb7d9ca5635a#64, 0x817eb847f50a33cc#64, 0xf67dd1a509822e5a#64, 0x5cd77b0fa32884f0#64],
   #[0x22e4dd1bfac3053c#64, 0x22c4850a30400118#64, 0x40957b0422088000#64, 0x440091250880225a#64, 0x9614908400820612#64, 0x862011120408c960#64, 0xd4990cbef3412b66#64, 0x205811ca830424#64, 0x40b52315e88b8424#64, 0xd623b5837e1d12b2#64, 0x428d9c3af3c32d74#64, 0xc4ad8d28f7cbe414#64, 0x45d3356f02c1d7d8#64, 0x718e48b705fac33c#64, 0x313b6ba2ed714718#64, 0xcc8819ad8008aad2#64],
   #[0x8c1d62a9a2002ad2#64, 0x48b0ef8155cbcec6#64]
 ]
 
-theorem dillonFides11_correct : ∀ x : BitVec 6, dillonFides11Circuit.evalBitVec 6 x = fidesDillon x :=
-  Circuit.evalBitVec_eq_of_sliceTrace dillonFides11Circuit 6 fidesDillon dillonFides11WireTrace fidesDillonSlices
+theorem dillon2010_11_correct : ∀ x : BitVec 6, dillon2010_11Circuit.evalBitVec 6 x = dillon2010Table x :=
+  Circuit.evalBitVec_eq_of_sliceTrace dillon2010_11Circuit 6 dillon2010Table dillon2010_11WireTrace dillon2010Slices
     rfl rfl rfl rfl rfl rfl
 
-theorem dillonFides11_crypto :
-    Bijective (dillonFides11Circuit.evalBitVec 6) ∧
-    DiffUniform (dillonFides11Circuit.evalBitVec 6) 2 ∧
-    Nonlinearity (dillonFides11Circuit.evalBitVec 6) 24 ∧
-    AlgDegree (dillonFides11Circuit.evalBitVec 6) 4 :=
-  ⟨bijective_congr (fun x => (dillonFides11_correct x).symm) fidesDillon_bijective,
-   diffUniform_congr (fun x => (dillonFides11_correct x).symm) fidesDillon_diffUniform_2,
-   nonlinearity_congr (fun x => (dillonFides11_correct x).symm) fidesDillon_nonlinearity_24,
-   algDegree_congr (fun x => (dillonFides11_correct x).symm) fidesDillon_algDegree_4⟩
+theorem dillon2010_11_crypto :
+    Bijective (dillon2010_11Circuit.evalBitVec 6) ∧
+    DiffUniform (dillon2010_11Circuit.evalBitVec 6) 2 ∧
+    Nonlinearity (dillon2010_11Circuit.evalBitVec 6) 24 ∧
+    AlgDegree (dillon2010_11Circuit.evalBitVec 6) 4 :=
+  ⟨bijective_congr (fun x => (dillon2010_11_correct x).symm) dillon2010_bijective,
+   diffUniform_congr (fun x => (dillon2010_11_correct x).symm) dillon2010_diffUniform_2,
+   nonlinearity_congr (fun x => (dillon2010_11_correct x).symm) dillon2010_nonlinearity_24,
+   algDegree_congr (fun x => (dillon2010_11_correct x).symm) dillon2010_algDegree_4⟩
 
 def dillonEa11Circuit : Circuit where
   nIn := 6

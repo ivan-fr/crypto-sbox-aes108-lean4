@@ -2,8 +2,9 @@
 .lake/
 build/
 
-# Compiled C99 binary
+# Compiled C99 binaries
 c99/verify_sboxes
+c99/bitslice_timing
 
 # LaTeX build intermediates
 paper/*.aux

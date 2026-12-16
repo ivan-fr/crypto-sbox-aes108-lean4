@@ -1,4 +1,4 @@
-# Formally Verified 2026 Cryptographic S-Box World Records (Pure-Kernel Lean 4.37.0)
+# Formally Verified 11-AND Dillon/FIDES APN, Compact AD=3 AES, and Unconditional $\mathbb{F}_{2^4}$ Circuit Bounds (Pure-Kernel Lean 4.37.0)
 
 [![Lean 4.37.0](https://img.shields.io/badge/Lean-v4.37.0%20pure%20kernel-blue)](lean-toolchain)
 [![Zero Mathlib](https://img.shields.io/badge/Mathlib-zero-brightgreen)](lakefile.toml)
@@ -6,44 +6,95 @@
 
 **Author:** Ivan Bešević (Independent Researcher, ORCID: [0009-0004-4124-1465](https://orcid.org/0009-0004-4124-1465))
 
-This repository contains the complete **100% pure-kernel Lean 4.37.0** formal verification library, triple-independent zero-float verifiers (Python 3, strict C99, Julia), verified circuit artifacts (`data/*.json` + `data/SHA256SUMS.txt`), and publication-grade AMS LaTeX paper (`paper/AES108_Dillon11_Sbox_Lean4.pdf`) for a new family of 2026 combinational circuit world records in the standard 2-input **`{AND, XOR, XNOR}`** basis.
+This repository contains the complete **100% pure-kernel Lean 4.37.0** formal verification library (`v1.1.0`), triple-independent zero-float verifiers (Python 3, strict C99, Julia), deterministic Grassmannian & affine-equivalence script (`scripts/verify_grassmannian_and_affine.py`), native 64-way bitsliced C99 throughput benchmark (`c99/bitslice_timing.c`), 16 verified circuit artifacts (`data/*.json` + `data/SHA256SUMS.txt`), and publication-grade AMS LaTeX paper (`paper/AES108_Dillon11_Sbox_Lean4.pdf`) in the standard 2-input **`{AND, XOR, XNOR}`** basis (with explicit unary `NOT` counts).
 
 ---
 
-## Verified 2026 Flagship Records
+## Core Contributions (`v1.1.0`)
 
-| Target S-Box | Published SOTA (`{AND, XOR, XNOR}`) | **Verified 2026 Record** | Improvement | Lean 4 Artifact |
-| :--- | :--- | :--- | :--- | :--- |
-| **AES S-box (FIPS 197)** — min gates | `113` gates (`32 AND`, AD=5, Boyar–Peralta 2012) | **`108` gates** (`32 AND + 73 XOR + 3 XNOR + 0 NOT`, `AD=5, LD=28`) | **−5 gates (−4.4%)**, `0 NOT` | `SboxAES108/Records/Aes108.lean` |
-| **AES S-box (FIPS 197)** — strict `AD=4` | `128` gates (`34 AND`, AD=4, Boyar–Peralta 2012) | **`109` gates** (`33 AND + 73 XOR + 3 XNOR + 0 NOT`, `AD=4, LD=26`) | **−1 AND, −19 total gates** | `SboxAES108/Records/Aes109Ad4.lean` |
-| **AES S-box (FIPS 197)** — optimal `AD=3` | `42 AND` tower baseline | **`126` gates** (`42 AND + 82 XOR + 2 XNOR + 0 NOT`, `AD=3, LD=21`) | Optimal `AD=3`, `0 NOT` | `SboxAES108/Records/Aes126Ad3.lean` |
-| **Exact FIDES / Dillon 6-bit APN** (`δ=2, NL=24`) | `51` gates (`12 AND + 39 XOR`, SLICE *TCHES 2026*) | **`44` gates** (`11 AND + 33 XOR`, `AD=3, LD=11`, `0 XNOR, 0 NOT`) | **−1 AND (new MC!), −7 gates (−13.7%)** | `SboxAES108/Records/Dillon11And.lean` |
-| **Dillon EA-class 6-bit APN** (`δ=2, NL=24`) | `12 AND` (Open Butterfly, *CRYPTO 2016*) | **`41` gates** (`11 AND + 30 XOR`, `AD=3, LD=11`) | **−1 AND (new MC!)**, 41 total | `SboxAES108/Records/Dillon11And.lean` |
-| **Exact FIDES / Dillon 6-bit APN** — `AD=2` | None published | **`96` gates** (`32 AND + 64 XOR`, `AD=2`) & **`94` gates** (EA $H_{2,1}$) | **First explicit optimal `AD=2`** | `SboxAES108/Records/DillonAd2.lean` |
-| **SM4 S-box (`GB/T 32907-2016`)** | `115` gates (`32 AND + 83 XOR`) | **`113` gates** (`AD=5, 32 AND`), **`113` gates** (`AD=4, 33 AND`), **`130`** (`AD=3, 0 NOT`) | Compact AD=5/4/3 frontier | `SboxAES108/Records/Sm4.lean` |
-| **8-bit Optimal Involutory** (`δ=4, NL=112, deg=7`) | — | **`96`** (`AD=5`), **`98`** (`AD=4`), **`112`** (`AD=3, LD=11`) — all involutory | Sub-100-gate involutory AES-strength | `SboxAES108/Records/TowerInvolutory.lean` |
-| **8-bit Ultra-Low-Depth Masking S-boxes** | Bilgin *ToSC 2020* (`AD=3, δ=16, NL=96`) | **`63` gates** (`16 AND, AD=2, δ=10, NL=96`) & **`72` gates** (`18 AND, AD=3, involutory`) | Stronger `δ=10` at strict `AD=2` / `AD=3` | `SboxAES108/Records/CustomLowAd*.lean` |
+1. **11-AND Circuits for BOTH Exact Dillon (2010) and Exact FIDES (CHES 2013) + Open Butterfly EA-Class:**
+   - Formally distinguishes **exact Dillon (Browning et al., 2010)** (`dillon2010Table`, `0 ↦ 0`) from **exact FIDES (Bilgin et al., CHES 2013)** (`fides2013Table`, `0 ↦ 54`), proving `S_Dillon2010(x) = S_FIDES2013(1 ⊕ M x)` (`dillon2010_eq_fides2013_affine`) with columns `M = (1, 3, 5, 8, 21, 48)` and `M⁻¹ = (1, 3, 5, 8, 20, 52)`.
+   - Breaks SLICE (*TCHES 2026*)'s `12 AND / 51 gates` benchmark on **both** exact targets:
+     - **Exact Dillon (2010)**: **`44` gates** (`11 AND + 33 XOR + 0 XNOR + 0 NOT`, `AD=3, LD=11`) — **−1 AND, −7 gates (−13.7%)**;
+     - **Exact FIDES (CHES 2013)**: **`45` gates** (`11 AND + 32 XOR + 2 XNOR + 0 NOT`, `AD=3, LD=14`) — **−1 AND, −6 gates (−11.8%)**;
+     - **Open Butterfly EA-class**: **`41` gates** (`11 AND + 30 XOR`, `AD=3, LD=11`).
+   - Backed by our pure-kernel **Grassmannian $\mathrm{Gr}(2,6)/Y$ tightness theorem** (`dillon_gr26_4and_impossible`), proving across all 497 projected rank-2 forms and all 5 APN Open Butterfly parameter pairs that Layer 3 requires at least 5 ANDs **within the Open Butterfly modulo-$Y$ decomposition** (global 10-AND impossibility over arbitrary circuits remains open).
+2. **Unconditional General-Circuit Impossibility of 5-AND Depth-2 $\mathbb{F}_{2^4}$ Inversion:**
+   - Proves **`gf16_5and_ad2_impossible_general`** directly for **every** arbitrary well-formed 4-bit circuit `c` over `{AND, XOR, XNOR, NOT}` with `c.andDepth ≤ 2` and `c.countAnd ≤ 5` (zero external dimension hypotheses!), paired with our explicit certified **6-AND depth-2** $\mathbb{F}_{2^4}$ inverter (`gf16_6and_ad2_correct`).
+3. **Compact Optimal `AD = 3` AES S-Box (`126` Gates, `0 NOT`) + Complete 2026 AES Frontier:**
+   - At degree-optimal `AD = 3`, **`AES-126`** (`42 AND + 82 XOR + 2 XNOR + 0 NOT`, `LD=21`) uses **−10 gates (−7.35%)** fewer than SLICE (*TCHES 2026*)'s `136`-gate (`LD=13`) and `149`-gate (`LD=12`) AD=3 circuits, while trading off higher total logic depth.
+   - Alongside `AES-108` (`32 AND`, `AD=5, LD=28`) and `AES-109` (`33 AND`, `AD=4, LD=26`), we report the full 2026 AES literature transparently below (explicitly noting that Swapnil Jain 2026's `106`-gate circuit and the NIST Circuit Complexity Inventory 2026's `107`-gate and `28 AND` circuits achieve lower unconstrained total gates / AND counts).
+4. **SM4, Involutory Tower, and Ultra-Low-Depth Masking S-Boxes:**
+   - Complete Lean 4.37.0 verification of all 16 circuits in `data/` (explicitly noting `1 NOT` / `2 NOT` on `sm4_sbox_32and_ad5` / `sm4_sbox_33and_ad4` and `0 NOT` on all other 14 circuits).
+   - *Masking caveat:* low AND-depth and low AND-count facilitate masked latency and randomness budgets, but a combinational circuit does **not** by itself constitute a side-channel security proof (e.g., against glitches/probing without verified masking gadgets and registers).
 
-### Pure-Kernel Impossibility Theorems (`SboxAES108/Impossibility.lean`)
-1. **`gf16_5and_ad2_impossible`**: Exhaustively proves that **no 5-AND $\mathbb{F}_{2^4}$ inverter can have AND-depth $\le 2$** (complementing our exact **6-AND depth-2** $\mathbb{F}_{2^4}$ inverter `gf16_6and_ad2_correct`).
-2. **`dillon_gr26_4and_impossible`**: Exhaustively proves over all 497 nonzero projected rank-2 alternating forms of $\mathrm{Gr}(2,6)/Y$ across all 5 APN Open Butterfly parameters that **4-AND Layer 3 is impossible** ($\max\text{ coset hits} = 2$), certifying that 5-AND Layer 3 (`11 AND` total) is tight.
+---
+
+## Complete 2026 AES S-Box Comparison (`{AND, XOR, XNOR}` Basis)
+
+| Reference / Circuit | Total | AND | AD | LD | NOT | Notes |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| Boyar–Peralta (SEA 2010) | 115 | 32 | 6 | 28 | 0 | Classic tower-field SLP |
+| Çalık (2013) | 113 | 32 | 6 | 27 | 0 | Tower-field linear optimization |
+| Boyar–Peralta (IFIP SEC 2012) | 128 | 34 | 4 | 16 | 0 | Depth-16 low-latency circuit |
+| Boyar–Find–Peralta (2019) | 125 | 34 | 4 | 16 | 0 | Improved depth-16 circuit |
+| SLICE (*TCHES 2026*) | 136 | 42 | 3 | 13 | 0 | Low-LD AD=3 circuit |
+| SLICE (*TCHES 2026*) | 149 | 42 | 3 | 12 | 0 | Minimum-LD AD=3 circuit |
+| NIST Circuit Complexity Inventory (2026) | 128 | **28** | 5 | 20 | 0 | Minimum known AES AND count |
+| NIST Circuit Complexity Inventory (2026) | 107 | 33 | 4 | 20 | 0 | Sub-108 AD=4 inventory circuit |
+| Swapnil Jain (2026) | **106** | 34 | 4 | 24 | 0 | Lowest known total gate count |
+| **`aes_sbox_32and_ad5.json`** (Lean 4) | 108 | 32 | 5 | 28 | 0 | Homothety-Tower (`0 NOT`, Lean 4) |
+| **`aes_sbox_33and_ad4.json`** (Lean 4) | 109 | 33 | 4 | 26 | 0 | 6-AND $\mathbb{F}_{2^4}$ core (`0 NOT`, Lean 4) |
+| **`aes_sbox_42and_ad3.json`** (Lean 4) | **126** | 42 | **3** | 21 | 0 | **−10 gates vs SLICE AD=3** (`0 NOT`, Lean 4) |
+
+---
+
+## Complete 6-Bit APN (Dillon 2010 / FIDES CHES 2013) Comparison
+
+| Target S-Box | Reference / Circuit | Total | AND | XOR | XNOR | NOT | AD | LD |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Exact FIDES (CHES 2013) | SLICE (*TCHES 2026*) | 51 | 12 | 39 | 0 | 0 | 3 | 10 |
+| Exact FIDES (CHES 2013) | SLICE (*TCHES 2026*) | **69** | **20** | 49 | 0 | 0 | **2** | **7** |
+| **Exact FIDES (CHES 2013)** | **`fides_ches2013_6bit_11and_ad3.json`** (Lean 4) | **45** | **11** | 32 | 2 | 0 | 3 | 14 |
+| **Exact Dillon (2010)** | **`dillon_2010_6bit_11and_ad3.json`** (Lean 4) | **44** | **11** | 33 | 0 | 0 | 3 | 11 |
+| **Open Butterfly EA-class** | **`dillon_ea_best_6bit_11and_ad3.json`** (Lean 4) | **41** | **11** | 30 | 0 | 0 | 3 | 11 |
+| Exact Dillon (2010) | `dillon_2010_6bit_ad2.json` (Lean 4 ref. witness) | 96 | 32 | 64 | 0 | 0 | 2 | 16 |
+| Open Butterfly EA-class | `dillon_ea_6bit_ad2.json` (Lean 4 ref. witness) | 94 | 32 | 62 | 0 | 0 | 2 | 16 |
+
+---
+
+## Measured 64-Way Bitsliced C99 Throughput (`c99/bitslice_timing.c`)
+
+Compiled with `gcc -std=c99 -O3 -Wall -Wextra -Werror` on Apple M5 (`arm64`), serial data-dependent 64-way `uint64_t` bitslicing (`320,000,000` S-box evaluations per circuit, exhaustively self-verified on all $2^n$ inputs before timing):
+
+| Circuit | Gates | AND | AD | LD | Latency (ns/eval) | Throughput (M-Sboxes/s) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `AES-108` (`aes_sbox_32and_ad5`) | 108 | 32 | 5 | 28 | 0.227 | 4,398.93 |
+| `AES-109` (`aes_sbox_33and_ad4`) | 109 | 33 | 4 | 26 | 0.220 | 4,547.39 |
+| `AES-126` (`aes_sbox_42and_ad3`) | 126 | 42 | 3 | 21 | 0.200 | 5,002.58 |
+| `Dillon-44` (`dillon_2010_6bit_11and_ad3`) | 44 | 11 | 3 | 11 | 0.137 | 7,308.94 |
+| `FIDES-45` (`fides_ches2013_6bit_11and_ad3`) | 45 | 11 | 3 | 14 | 0.134 | 7,447.40 |
+| `OpenButterfly-41` (`dillon_ea_best_6bit_11and_ad3`) | 41 | 11 | 3 | 11 | 0.129 | 7,741.06 |
 
 ---
 
 ## Independent Verification Instructions
 
 ### 1. Pure-Kernel Lean 4.37.0 Build & Axiom Audit
-Requires `elan` with `leanprover/lean4:v4.37.0` (zero Mathlib download!).
+Requires `elan` with `leanprover/lean4:v4.37.0` (zero Mathlib download!):
 ```bash
 lake build
 lake env lean SboxAES108/Audit.lean
 ```
-Every master theorem depends **strictly** on standard Lean axioms `[propext, Classical.choice, Quot.sound]` — zero `sorryAx`, zero `Lean.ofReduceBool`, zero `native_decide`, zero `maxHeartbeats`/`maxRecDepth` overrides.
+All 13 audited theorems (including `gf16_5and_ad2_impossible_general`, `dillon2010_eq_fides2013_affine`, and `fides2013_is_apn`) depend **strictly** on standard Lean axioms `[propext, Classical.choice, Quot.sound]` — zero `sorryAx`, zero `Lean.ofReduceBool`, zero `native_decide`, zero `maxHeartbeats`/`maxRecDepth` overrides.
 
-### 2. Triple-Independent Zero-Float Verifiers
+### 2. Triple-Independent Zero-Float Verifiers & Reproducible Scripts
 ```bash
-# Verifier 1: Python 3 stdlib (checks SHA-256, 2^n eval, DDT, FWHT, ANF, and bit-for-bit JSON <-> Lean sync)
+# Verifier 1: Python 3 stdlib (SHA-256, 2^n eval, DDT, FWHT, ANF, and bit-for-bit JSON <-> Lean sync)
 python3 python/verify_sboxes.py
+
+# Deterministic Grassmannian Gr(2,6)/Y spectrum & Dillon 2010 <-> FIDES CHES 2013 affine equivalence
+python3 scripts/verify_grassmannian_and_affine.py
 
 # Verifier 2: Strict C99 (-Wall -Wextra -Werror)
 gcc -std=c99 -O2 -Wall -Wextra -Werror -o c99/verify_sboxes c99/verify_sboxes.c
@@ -51,6 +102,10 @@ gcc -std=c99 -O2 -Wall -Wextra -Werror -o c99/verify_sboxes c99/verify_sboxes.c
 
 # Verifier 3: Pure Julia stdlib (SHA + zero floats)
 julia --startup-file=no julia/verify_sboxes.jl
+
+# 64-Way Bitsliced C99 Throughput Benchmark
+gcc -std=c99 -O3 -Wall -Wextra -Werror -o c99/bitslice_timing c99/bitslice_timing.c
+./c99/bitslice_timing
 ```
 
 ### 3. Paper Compilation & Figure Reproduction
@@ -58,11 +113,6 @@ julia --startup-file=no julia/verify_sboxes.jl
 python3 paper/generate_figures.py
 cd paper && pdflatex AES108_Dillon11_Sbox_Lean4.tex && pdflatex AES108_Dillon11_Sbox_Lean4.tex
 ```
-
----
-
-## Basis Clarification & Scholarly Attribution
-All gate counts are strictly in the 2-input combinational **`{AND, XOR, XNOR}`** basis (with unary `NOT` explicitly reported and equal to `0` on all AES, Dillon, Tower-Involutory, and custom masking circuits), directly matching Boyar–Peralta (2012)'s 113-gate AES basis. Richer ASIC standard-cell libraries (`NAND/NOR/MUX`, e.g., Maximov–Ekdahl *TCHES 2019*) and pure logic-depth minimization (`LD=12`, SLICE *TCHES 2026*) target different bases/metrics; see Section 7 of `paper/AES108_Dillon11_Sbox_Lean4.pdf` for complete scholarly attribution and open problems.
 
 ## License
 MIT License — see [LICENSE](LICENSE).

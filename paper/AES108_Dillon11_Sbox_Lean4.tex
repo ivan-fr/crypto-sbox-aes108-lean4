@@ -8,6 +8,7 @@
 \usepackage{xcolor}
 \usepackage{microtype}
 \usepackage[margin=2.2cm]{geometry}
+\raggedbottom
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!60!black]{hyperref}
 \usepackage[nameinlink,noabbrev]{cleveref}
 
@@ -30,161 +31,204 @@
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\ub}{\_\allowbreak}
 
-\title[Formally Verified 108-Gate AES and 11-AND Dillon S-Box Records]{%
-  Formally Verified Record Combinational Circuits for the AES, Dillon APN, and Masking S-Boxes in Pure-Kernel Lean~4%
+\title[Formally Verified 11-AND Dillon/FIDES APN and S-Box Circuit Bounds in Lean~4]{%
+  Formally Verified 11-AND Dillon/FIDES APN Circuits, Compact AD=3 AES, and Unconditional $\F_{2^4}$ Circuit Lower Bounds in Pure-Kernel Lean~4%
 }
 
 \author{Ivan Be\v{s}evi\'{c}}
 \address{Independent Researcher}
 \email{b.ivan.fr@gmail.com}
 \thanks{ORCID: \href{https://orcid.org/0009-0004-4124-1465}{0009-0004-4124-1465}.
-All 15 circuit artifacts, SHA-256 manifests, triple-independent zero-float verifiers, and the complete pure-kernel Lean~4.37.0 proof library accompany this paper.}
+All 16 circuit artifacts, SHA-256 manifests, triple-independent zero-float verifiers, reproducible Grassmannian/affine and C99 bitsliced benchmark scripts, and the complete pure-kernel Lean~4.37.0 proof library accompany this paper.}
 
 \date{2026}
 
 \subjclass[2020]{94A60, 11T71, 68Q17, 68V15}
-\keywords{AES S-box, multiplicative complexity, AND-depth, Dillon 6-bit APN permutation, Grassmannian decomposition, tower-field homothety, Lean~4 formal verification}
+\keywords{Dillon 6-bit APN permutation, FIDES S-box, multiplicative complexity, AND-depth, AES S-box, Grassmannian decomposition, tower-field homothety, Lean~4 formal verification}
 
 \begin{document}
 
 \begin{abstract}
-We establish and formally verify in pure-kernel Lean~4.37.0 (zero Mathlib, zero \code{sorry}, zero \code{native\_decide}, strictly standard axioms) a new family of record combinational circuits in the standard 2-input $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$ basis for cryptographic S-boxes.
-For the FIPS~197 AES S-box, exploiting the \emph{Homothety-Tower identity} $x^{-1} = c\cdot(cx)^{-1}$ across all $16{,}320$ normal-normal composite-field representations together with cross-boundary linear-cone synthesis and zero-NOT $\mathrm{XNOR}$ polarity folding, we construct a \textbf{108-gate} circuit ($32\,\mathrm{AND} + 73\,\mathrm{XOR} + 3\,\mathrm{XNOR} + 0\,\mathrm{NOT}$, $\AD=5$), improving Boyar and Peralta's 14-year-old 113-gate $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$ record by $-5$ gates ($-4.4\%$).
-At strict multiplicative depth $\AD=4$, we discover a \textbf{6-AND, AND-depth-2} $\F_{2^4}$ inverter and prove in pure-kernel Lean~4 that \emph{no} 5-AND $\F_{2^4}$ inverter can achieve $\AD\le 2$; plugging this core into the homothety tower yields a \textbf{109-gate} AES S-box ($33\,\mathrm{AND} + 73\,\mathrm{XOR} + 3\,\mathrm{XNOR} + 0\,\mathrm{NOT}$, $\AD=4$), reducing Boyar--Peralta's $\AD=4$ benchmark ($34\,\mathrm{AND}$, $128$ gates) by $-1$ AND gate and $-19$ total gates.
-At optimal depth $\AD = \lceil\log_2 7\rceil = 3$, we construct a \textbf{126-gate} AES S-box ($42\,\mathrm{AND}$, $0\,\mathrm{NOT}$).
+We present and formally verify in pure-kernel Lean~4.37.0 (zero Mathlib, zero \code{sorry}, zero \code{native\_decide}, strictly standard Lean axioms) a suite of 16 combinational circuits in the standard 2-input $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$ basis (with explicit unary $\mathrm{NOT}$ counts), together with an unconditional general-circuit lower bound for $\F_{2^4}$ inversion and a Grassmannian tightness proof for the Open Butterfly 6-bit APN decomposition.
 
-For the exact FIDES / Dillon 6-bit APN permutation ($\delta=2$, $\NL=24$, $\deg=4$), we analyze the alternating $6\times 6$ bilinear forms of the Open Butterfly Layer~3 modulo the Layer-1 subspace $Y = \mathrm{span}(y_0y_1, y_0y_2, y_1y_2)$ over the Grassmannian $\Gr(2,6)$.
-Across all $497$ nonzero projected rank-2 forms and all $5$ APN parameter pairs, we prove in pure-kernel Lean~4 an exact coset-intersection invariant ($\max\text{ hits} = 2$, zero forms with $\ge 3$ hits), certifying that a 4-AND Layer~3 is impossible while a 5-AND shared-gate decomposition is tight.
-This lowers the multiplicative complexity of exact FIDES/Dillon from $12$ to \textbf{11 ANDs}, yielding a \textbf{44-gate} circuit ($11\,\mathrm{AND}+33\,\mathrm{XOR}$, $\AD=3$, beating SLICE \emph{TCHES~2026} by $-1$ AND and $-7$ gates) and a \textbf{41-gate} EA-equivalent circuit, alongside the first explicit optimal \textbf{AND-depth-2} Dillon APN circuits ($32\,\mathrm{AND}$, $96$ and $94$ gates).
-Finally, we certify matching frontiers for the GB/T~32907 SM4 S-box ($113$, $113$, and $130$ gates at $\AD=5,4,3$), sub-100-gate optimal involutory 8-bit tower S-boxes ($96$, $98$, and $112$ gates with $\LD=11$), and low-depth masking S-boxes ($16\,\mathrm{AND}/63$ gates at $\AD=2$ and $18\,\mathrm{AND}/72$ gates involutory at $\AD=3$, both achieving $\delta=10, \NL=96$).
-All 15 circuits and both impossibility theorems are machine-checked end-to-end in Lean~4.37.0 and cross-verified by three independent zero-float implementations in Python~3, strict C99, and Julia.
+First, we formally distinguish Dillon's 2010 6-bit almost perfect nonlinear (APN) permutation $S_{\mathrm{Dillon2010}}$ ($0 \mapsto 0$) from the published FIDES (CHES~2013) 6-bit S-box $S_{\mathrm{FIDES2013}}$ ($0 \mapsto 54$), proving inside Lean~4 the exact affine equivalence $S_{\mathrm{Dillon2010}}(x) = S_{\mathrm{FIDES2013}}(1 \oplus Mx)$ where $M$ has columns $(1,3,5,8,21,48)$.
+Analyzing the alternating $6\times 6$ bilinear forms of Open Butterfly Layer~3 modulo the Layer-1 subspace $Y = \mathrm{span}(y_0 y_1, y_0 y_2, y_1 y_2)$ inside the Grassmannian $\Gr(2,6)$, we prove across all $497$ nonzero projected rank-2 forms and all $5$ APN parameter pairs an exact coset-intersection bound ($\max\text{ hits}=2$, zero forms with $\ge 3$ hits), certifying that a 4-AND Layer~3 is impossible within the Open Butterfly modulo-$Y$ decomposition while a 5-AND shared-gate Layer~3 is tight.
+This lowers the multiplicative complexity of \emph{both} exact targets from $12$ to \textbf{11~ANDs}, yielding a \textbf{44-gate} circuit for exact Dillon~(2010) ($11\,\mathrm{AND}+33\,\mathrm{XOR}$, $\AD=3$, $\LD=11$, $0\,\mathrm{NOT}$), a \textbf{45-gate} circuit for exact FIDES~(CHES~2013) ($11\,\mathrm{AND}+32\,\mathrm{XOR}+2\,\mathrm{XNOR}$, $\AD=3$, $\LD=14$, $0\,\mathrm{NOT}$), and a \textbf{41-gate} Open Butterfly EA-class circuit---improving SLICE (\emph{TCHES~2026}, $12\,\mathrm{AND}/51$ gates) by $-1\,\mathrm{AND}$ and $-6$ to $-7$ total gates.
+
+Second, we construct an explicit \textbf{6-AND, AND-depth-2} $\F_{2^4}$ inverter and prove \emph{unconditionally} in pure-kernel Lean~4 (\code{gf16\_5and\_ad2\_impossible\_general}) that \emph{no} well-formed 4-bit circuit over $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR},\mathrm{NOT}\}$ with $\AD \le 2$ and $\le 5\,\mathrm{AND}$ gates can compute $\F_{2^4}$ inversion.
+Third, exploiting the Homothety-Tower identity $x^{-1}=c\cdot(cx)^{-1}$ across all $16{,}320$ normal-normal composite-field representations with cross-boundary linear-cone synthesis and zero-NOT $\mathrm{XNOR}$ folding, we certify a compact optimal-depth $\AD=3$ FIPS~197 AES S-box in \textbf{126~gates} ($42\,\mathrm{AND}$, $0\,\mathrm{NOT}$, $\LD=21$)---$-10$ gates ($-7.35\%$) fewer than SLICE (\emph{TCHES~2026})'s $136$- and $149$-gate $\AD=3$ circuits (which achieve lower logic depth $\LD=13,12$)---alongside formally verified Homothety-Tower circuits \code{AES-108} ($\AD=5$) and \code{AES-109} ($\AD=4$), situated against the complete 2026 AES literature (including Jain's $106$-gate and the NIST Inventory's $107$-gate and $28$-AND benchmarks).
+Finally, we certify matching SM4, involutory tower, and low-depth masking S-boxes, verify all 16 circuits across four independent chains (Lean~4.37.0, Python~3, strict C99, Julia), and report native 64-way bitsliced C99 throughput measurements.
 \end{abstract}
 
 \maketitle
 
 \section{Introduction}\label{sec:intro}
 
-Minimizing the combinational gate count, multiplicative complexity ($\MC$, the number of $\mathrm{AND}$ gates), and multiplicative depth ($\AD$, the longest chain of $\mathrm{AND}$ gates) of cryptographic S-boxes is central to bitsliced software, side-channel masking (where $\mathrm{AND}$ gates dictate randomness and online latency and $\AD$ bounds masked circuit latency), multi-party computation, and zero-knowledge proofs.
-In the standard 2-input $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$ basis, Boyar and Peralta's landmark 113-gate circuit for the FIPS~197 AES S-box ($32\,\mathrm{AND} + 81\,\mathrm{XOR/XNOR}$, $\AD=5$)~\cite{BoyarPeralta2012} has stood unbeaten for fourteen years, while their $\AD=4$ AES circuit required $34\,\mathrm{AND}$ gates and $128$ total gates.
-Likewise, for Dillon's celebrated 6-bit almost perfect nonlinear (APN) permutation~\cite{BrowningDillon2010} used in the authenticated cipher FIDES~\cite{BilginFIDES2013}, the Open Butterfly decomposition~\cite{PerrinUdovenkoBiryukov2016} and the recent SLICE benchmark~\cite{SLICE2026} required $12\,\mathrm{AND}$ gates ($51$ total gates at $\AD=3$ for exact FIDES/Dillon), and no explicit circuit achieving the degree-optimal bound $\AD = \lceil\log_2 4\rceil = 2$ had been published.
+Minimizing the combinational gate count, multiplicative complexity ($\MC$, the number of $\mathrm{AND}$ gates), and multiplicative depth ($\AD$, the longest chain of $\mathrm{AND}$ gates) of cryptographic S-boxes is fundamental to bitsliced software, hardware synthesis, multi-party computation, zero-knowledge proofs, and masked implementations.
+At the same time, rapid progress in heuristic and SAT-assisted circuit synthesis---including recent 2026 milestones from SLICE~\cite{SLICE2026}, the NIST Circuit Complexity Inventory~\cite{NISTInventory2026}, and Swapnil Jain~\cite{Jain2026}---makes two standards essential: (i)~machine-checked formal verification of every claimed circuit and impossibility theorem inside a small trusted kernel, and (ii)~complete, exact bibliographic attribution distinguishing closely related targets (such as Dillon's 2010 6-bit permutation versus the affine-equivalent FIDES CHES~2013 S-box) and distinct optimization objectives (total gates, $\MC$, $\AD$, and total logic depth $\LD$).
 
 \subsection*{Main Contributions}
-This paper establishes four mathematical and algorithmic advances, together with a complete pure-kernel Lean~4.37.0 formalization certifying all 15 flagship circuits and two exhaustive impossibility theorems:
+This paper establishes four core results, accompanied by a complete pure-kernel Lean~4.37.0 formalization of all 16 circuits and both algebraic impossibility theorems:
 \begin{enumerate}
-  \item \textbf{AES S-Box World Records in $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$ (\Cref{sec:homothety}).}
-  Using the \emph{Homothety-Tower identity} $x^{-1} = c\cdot(cx)^{-1}$ over all $c \in \F_{2^8}^*$ ($16{,}320$ composite-field representations) and cross-boundary linear-cone synthesis with zero-NOT $\mathrm{XNOR}$ polarity folding, we obtain a \textbf{108-gate} AES S-box ($32\,\mathrm{AND} + 73\,\mathrm{XOR} + 3\,\mathrm{XNOR} + 0\,\mathrm{NOT}$, $\AD=5$, $\LD=28$), beating Boyar--Peralta (2012) by $-5$ gates.
-  At strict $\AD=4$ we achieve \textbf{109 gates} ($33\,\mathrm{AND} + 73\,\mathrm{XOR} + 3\,\mathrm{XNOR} + 0\,\mathrm{NOT}$, $\LD=26$), saving $-1\,\mathrm{AND}$ and $-19$ total gates over Boyar--Peralta's $\AD=4$ benchmark (and $4$ gates fewer than their unconstrained 113-gate record).
-  At optimal $\AD=3$, we achieve \textbf{126 gates} ($42\,\mathrm{AND} + 82\,\mathrm{XOR} + 2\,\mathrm{XNOR} + 0\,\mathrm{NOT}$, $\LD=21$).
+  \item \textbf{11-AND Circuits for Exact Dillon (2010), Exact FIDES (CHES 2013), and Open Butterfly + Grassmannian Tightness (\Cref{sec:dillon}).}
+  We formally distinguish Dillon's 2010 6-bit APN permutation~\cite{BrowningDillon2010} ($0 \mapsto 0$) from the published FIDES CHES~2013 S-box~\cite{BilginFIDES2013} ($0 \mapsto 54$), proving in pure-kernel Lean~4 that $S_{\mathrm{Dillon2010}}(x) = S_{\mathrm{FIDES2013}}(1 \oplus Mx)$ with $M = (1,3,5,8,21,48)$.
+  By projecting the alternating $6\times 6$ bilinear forms of Open Butterfly Layer~3~\cite{PerrinUdovenkoBiryukov2016} modulo the Layer-1 subspace $Y = \mathrm{span}(y_0y_1, y_0y_2, y_1y_2)$ inside $\Gr(2,6)$, we construct a 5-AND shared-gate Layer~3 that lowers total multiplicative complexity from $12$ to \textbf{11~ANDs}.
+  We prove in pure-kernel Lean~4 (\Cref{thm:dillon-impossible}) that across all $497$ nonzero projected rank-2 forms and all $5$ APN parameter pairs, every coset has at most $2$ intersections, ruling out a 4-AND Layer~3 \emph{within the Open Butterfly modulo-$Y$ decomposition}.
+  This yields \textbf{44~gates} ($11\,\mathrm{AND}+33\,\mathrm{XOR}$, $\AD=3$, $\LD=11$, $0\,\mathrm{NOT}$) for exact Dillon~(2010), \textbf{45~gates} ($11\,\mathrm{AND}+32\,\mathrm{XOR}+2\,\mathrm{XNOR}$, $\AD=3$, $\LD=14$, $0\,\mathrm{NOT}$) for exact FIDES~(CHES~2013)---improving SLICE~\cite{SLICE2026}'s $12\,\mathrm{AND}/51$-gate FIDES circuit by $-1\,\mathrm{AND}$ and $-6$ gates ($-11.8\%$)---and \textbf{41~gates} for the Open Butterfly EA-class representative.
+  At $\AD=2$, we explicitly credit SLICE~\cite{SLICE2026}'s compact $20\,\mathrm{AND}/69$-gate ($\LD=7$) circuit and provide Lean-verified $32\,\mathrm{AND}$ ($96$- and $94$-gate) $\AD=2$ reference witnesses.
 
-  \item \textbf{Tightness of $\F_{2^4}$ Inversion at AND-Depth~2 (\Cref{sec:gf16}).}
-  We construct an explicit \textbf{6-AND, $\AD=2$} inverter over $\F_{2^4}$ and formally prove in pure-kernel Lean~4 (\Cref{thm:gf16-impossible}) that \emph{no} 5-AND $\F_{2^4}$ inverter can have $\AD\le 2$, showing that $6\,\mathrm{ANDs}$ is exact for $\AD=2$ and explaining why 32-AND tower-field AES circuits necessarily have $\AD\ge 5$.
+  \item \textbf{Unconditional General-Circuit 5-AND Depth-2 $\F_{2^4}$ Inversion Lower Bound (\Cref{sec:gf16}).}
+  We construct an explicit \textbf{6-AND, $\AD=2$} inverter over $\F_{2^4}$ and prove \emph{unconditionally} inside Lean~4's pure kernel (\Cref{thm:gf16-impossible}, \code{gf16\ub 5and\ub ad2\ub impossible\ub general}) that \emph{every} arbitrary well-formed 4-bit circuit over $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR},\mathrm{NOT}\}$ with $\AD \le 2$ and $\le 5\,\mathrm{AND}$ gates has degree-3 cubic output rank $< 4$, and therefore cannot compute $\F_{2^4}$ inversion.
 
-  \item \textbf{11-AND Dillon / FIDES 6-Bit APN S-Box \& Grassmannian Tightness (\Cref{sec:dillon}).}
-  By projecting the alternating bilinear forms of the Open Butterfly Layer~3 modulo the Layer-1 subspace $Y = \mathrm{span}(y_0y_1, y_0y_2, y_1y_2)$ inside the Grassmannian $\Gr(2,6)$, we discover a 5-AND shared-gate decomposition that lowers total multiplicative complexity from $12$ to \textbf{11~ANDs}.
-  We formally prove in pure-kernel Lean~4 (\Cref{thm:dillon-impossible}) that across all $497$ nonzero projected rank-2 forms and all $5$ APN parameters, every coset has at most $2$ intersections, ruling out any 4-AND Layer~3.
-  This yields a \textbf{44-gate} exact FIDES/Dillon circuit ($11\,\mathrm{AND} + 33\,\mathrm{XOR}$, $\AD=3$, beating SLICE \emph{TCHES~2026} by $-1\,\mathrm{AND}$ and $-7$ gates), a \textbf{41-gate} EA-equivalent circuit, and the first explicit \textbf{optimal $\AD=2$} Dillon APN circuits ($32\,\mathrm{AND}$, $96$ gates exact FIDES and $94$ gates EA-class $H_{2,1}$).
+  \item \textbf{Compact Optimal $\AD=3$ AES S-Box (126~Gates) \& Homothety-Tower Frontier (\Cref{sec:homothety}).}
+  Using the \emph{Homothety-Tower identity} $x^{-1}=c\cdot(cx)^{-1}$ across all $16{,}320$ normal-normal composite-field representations with cross-boundary linear-cone synthesis and zero-NOT $\mathrm{XNOR}$ folding, we construct a \textbf{126-gate} optimal-depth $\AD=3$ AES S-box ($42\,\mathrm{AND}+82\,\mathrm{XOR}+2\,\mathrm{XNOR}+0\,\mathrm{NOT}$, $\LD=21$), saving $-10$ gates ($-7.35\%$) over SLICE~\cite{SLICE2026}'s $136$-gate ($\LD=13$) and $149$-gate ($\LD=12$) $\AD=3$ benchmarks (trading higher $\LD$ for lower total gate count).
+  We also certify \code{AES-108} ($32\,\mathrm{AND}$, $\AD=5$, $\LD=28$) and \code{AES-109} ($33\,\mathrm{AND}$, $\AD=4$, $\LD=26$), and present the full 2026 AES literature transparently in \Cref{tab:aes-2026}---explicitly withdrawing any claim of absolute minimum AES total gate count or minimum AND count.
 
-  \item \textbf{SM4, Involutory Tower, and Ultra-Low-Depth Masking S-Boxes with Pure-Kernel Lean~4 Certification (\Cref{sec:custom,sec:lean}).}
-  We certify matching SM4 circuits ($113$, $113$, and $130$ gates at $\AD=5,4,3$), three sub-112-gate optimal involutory 8-bit S-boxes ($\delta=4,\NL=112,\deg=7$; $96$ gates at $\AD=5$, $98$ at $\AD=4$, and $112$ at $\AD=3, \LD=11$), and two ultra-low-depth masking S-boxes ($16\,\mathrm{AND}/63$ gates at $\AD=2$ and $18\,\mathrm{AND}/72$ gates involutory at $\AD=3$, both with $\delta=10,\NL=96$).
-  Every metric, truth table, cryptographic invariant, and impossibility proof is verified inside Lean~4.37.0's pure kernel with zero external axioms and cross-checked by independent Python, C99, and Julia verifiers.
+  \item \textbf{SM4, Involutory Tower, and Low-Depth Masking S-Boxes + Pure-Kernel Lean~4 Certification and C99 Benchmarks (\Cref{sec:custom,sec:lean}).}
+  We formally certify matching SM4 circuits ($113$, $113$, and $130$ gates at $\AD=5,4,3$; explicitly noting $1\,\mathrm{NOT}$ and $2\,\mathrm{NOT}$ on the $\AD=5,4$ SM4 circuits), three optimal involutory 8-bit tower S-boxes ($96$, $98$, and $112$ gates with $\LD=11$), and two low-depth 8-bit masking candidates ($16\,\mathrm{AND}/63$ gates at $\AD=2$ and $18\,\mathrm{AND}/72$ gates involutory at $\AD=3$, both achieving $\delta=10,\NL=96$).
+  All 16 circuits are verified across Lean~4.37.0, Python~3, strict C99, and Julia, and benchmarked in native 64-way bitsliced C99.
 \end{enumerate}
 
-\subsection*{Transparent Basis Clarification}
-All gate counts in this paper are strictly in the 2-input combinational $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$ basis (with unary $\mathrm{NOT}$ explicitly tabulated and equal to $0$ on all AES, Dillon, Tower-Involutory, and custom masking records).
-In particular, our 108-gate AES record directly improves Boyar--Peralta's 113-gate benchmark in the \emph{exact same} gate basis; it is orthogonal to standard-cell implementations using richer gates such as $\mathrm{NAND}/\mathrm{NOR}/\mathrm{MUX}$ (e.g., Maximov--Ekdahl~\cite{MaximovEkdahl2019}) and to total logic-depth minimization ($\LD=12$ in SLICE~\cite{SLICE2026}). We review all caveats and open boundaries transparently in \Cref{sec:attribution}.
+\begin{remark}[Gate Basis and Side-Channel Masking Scope]\label{rem:basis-masking}
+All gate counts are reported in the 2-input $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$ basis with unary $\mathrm{NOT}$ tabulated explicitly ($0\,\mathrm{NOT}$ on 14 of the 16 circuits; $1\,\mathrm{NOT}$ and $2\,\mathrm{NOT}$ on \code{sm4\_sbox\_32and\_ad5} and \code{sm4\_sbox\_33and\_ad4}).
+Richer ASIC standard-cell libraries (e.g., $\mathrm{NAND}/\mathrm{NOR}/\mathrm{MUX}$ in Maximov--Ekdahl~\cite{MaximovEkdahl2019}) target a strictly larger gate basis.
+Furthermore, while minimizing $\AD$ and $\MC$ directly reduces the multiplicative latency and fresh-randomness budget of Boolean masking schemes, \emph{a low-depth combinational circuit does not by itself constitute a side-channel security proof}: glitch-extended probing security (e.g., $d$-probing / PINI / HPC) requires explicit masked gadget instantiation, register insertion between nonlinear layers, and dedicated masking verification.
+\end{remark}
+
+\section{11-AND Dillon (2010) and FIDES (CHES 2013) APN Circuits via \texorpdfstring{$\Gr(2,6)/Y$}{Gr(2,6)/Y}}\label{sec:dillon}
+
+Dillon's 6-bit APN permutation~\cite{BrowningDillon2010} is the unique known APN permutation in even dimension $n=6$ up to CCZ-equivalence, achieving optimal differential uniformity $\delta = 2$, optimal nonlinearity $\NL = 24$, and algebraic degree $\deg = 4$.
+In the lightweight authenticated cipher FIDES~\cite{BilginFIDES2013}, the 6-bit S-box $S_{\mathrm{FIDES2013}}$ is an input-affine-equivalent variant of Dillon's 2010 permutation $S_{\mathrm{Dillon2010}}$ designed to remove the fixed point $0 \mapsto 0$ ($S_{\mathrm{Dillon2010}}(0) = 0$ whereas $S_{\mathrm{FIDES2013}}(0) = 54$).
+
+\begin{proposition}[Exact Dillon (2010) $\leftrightarrow$ FIDES (CHES 2013) Affine Equivalence]\label{prop:dillon-fides}
+Let $M, M^{-1} \in \mathrm{GL}_6(\F_2)$ be the invertible binary matrices with LSB-first decimal column vectors
+\[
+  M = (1, 3, 5, 8, 21, 48), \qquad M^{-1} = (1, 3, 5, 8, 20, 52),
+\]
+and let $A(x) = 1 \oplus Mx$, so $A^{-1}(y) = M^{-1}(y \oplus 1)$ with coordinate equations
+\[
+  x_0 = y_0 \oplus y_1 \oplus y_2 \oplus 1, \quad
+  x_1 = y_1, \quad
+  x_2 = y_2 \oplus y_4 \oplus y_5, \quad
+  x_3 = y_3, \quad
+  x_4 = y_4 \oplus y_5, \quad
+  x_5 = y_5.
+\]
+Then for all $x \in \F_2^6$,
+\begin{equation}\label{eq:dillon-fides}
+  S_{\mathrm{Dillon2010}}(x) = S_{\mathrm{FIDES2013}}\bigl(A(x)\bigr), \qquad
+  S_{\mathrm{FIDES2013}}(y) = S_{\mathrm{Dillon2010}}\bigl(A^{-1}(y)\bigr).
+\end{equation}
+Both $S_{\mathrm{Dillon2010}}$ and $S_{\mathrm{FIDES2013}}$ are bijective APN permutations ($\delta=2, \NL=24, \deg=4$).
+All claims are certified in pure-kernel Lean~4 (\code{dillon2010\ub eq\ub fides2013\ub affine}, \code{fides2013\ub is\ub apn}).
+\end{proposition}
+
+Perrin, Udovenko, and Biryukov~\cite{PerrinUdovenkoBiryukov2016} showed that Dillon's permutation is EA-equivalent to the \emph{Open Butterfly} $H_{a,b} : \F_{2^3}^2 \to \F_{2^3}^2$:
+\begin{equation}\label{eq:butterfly}
+  u = (x \oplus b y^3)^5 \oplus a y, \qquad v = (y \oplus a u)^3 \oplus b u^3,
+\end{equation}
+which is an APN permutation for exactly five parameter pairs $(a,b) \in \mathcal{P}_{\mathrm{APN}} = \{(2,1),\allowbreak (4,1),\allowbreak (4,2),\allowbreak (6,1),\allowbreak (6,4)\}$ over $\F_{2^3} = \F_2[t]/(t^3+t+1)$.
+
+\subsection{Grassmannian \texorpdfstring{$\Gr(2,6)/Y$}{Gr(2,6)/Y} Bilinear Reduction and Tightness}
+In~\eqref{eq:butterfly}, Layer~1 computes $y^3$ in $3\,\mathrm{AND}$s and Layer~2 computes $(x \oplus b y^3)^5$ in $3\,\mathrm{AND}$s.
+Prior implementations (including Open Butterfly~\cite{PerrinUdovenkoBiryukov2016} and SLICE~\cite{SLICE2026}) spend $6\,\mathrm{AND}$s on Layer~3 ($3$ for $(y\oplus au)^3$ plus $3$ for $u^3$), totaling $3+3+6 = 12\,\mathrm{AND}$s.
+
+Our key observation is that the three quadratic monomials $Y = \mathrm{span}_{\F_2}(y_0 y_1, y_0 y_2, y_1 y_2)$ are \emph{already computed in Layer~1}.
+Each output coordinate $v_k(y,u)$ ($k \in \{0,1,2\}$) of Layer~3 is quadratic in $z = (y_0,y_1,y_2,u_0,u_1,u_2) \in \F_2^6$, defining an alternating $6\times 6$ bilinear form $B_k \in \mathrm{Alt}_6(\F_2) \cong \F_2^{15}$.
+Projecting modulo $Y$ maps $\mathrm{Alt}_6(\F_2) \to \mathrm{Alt}_6(\F_2)/Y \cong \F_2^{12}$ (indexed by the $12$ pairs $(i,j)$ with $0\le i < j < 6$ and $j \ge 3$).
+Each $\mathrm{AND}$ gate $\ell_1(z) \land \ell_2(z)$ contributes a rank-$2$ alternating form $\ell_1 \wedge \ell_2 \in \Gr(2,6)$.
+Over $\F_2$, $|\Gr(2,6)| = (2^6-1)(2^5-1)/((2^2-1)(2^1-1)) = 651$; projecting modulo $Y$ yields exactly $|\mathcal{R}| = 497$ distinct nonzero vectors in $\F_2^{12}$, while $[B_0],[B_1],[B_2]$ span a $3$-dimensional subspace $V_{a,b} \subset \F_2^{12}$ with $7$ nonzero elements $V_{a,b}^*$.
+
+\begin{theorem}[Open Butterfly $\Gr(2,6)/Y$ Tightness]\label{thm:dillon-impossible}
+For every APN Open Butterfly parameter pair $(a,b) \in \{(2,1), (4,1), (4,2), (6,1), (6,4)\}$ (Lean~4: \code{dillon\ub gr26\ub 4and\ub impossible}):
+\begin{enumerate}
+  \item $V_{a,b}^* \cap \mathcal{R} = \emptyset$ (every nonzero combination in $V_{a,b}$ has alternating rank $4$ modulo $Y$).
+  \item For every $r \in \mathcal{R}$, the coset intersection count $h(r) := |(r + V_{a,b}^*) \cap \mathcal{R}|$ satisfies $h(r) \le 2$, with the parameter-invariant spectrum (\Cref{fig:dillon-apn}(b)):
+  \begin{align*}
+    |\{r \in \mathcal{R} : h(r) = 0\}| &= 189, &
+    |\{r \in \mathcal{R} : h(r) = 1\}| &= 224, \\
+    |\{r \in \mathcal{R} : h(r) = 2\}| &= 84, &
+    |\{r \in \mathcal{R} : h(r) \ge 3\}| &= 0.
+  \end{align*}
+  \item Consequently, \emph{no} 4-element subset $\{r_1,r_2,r_3,r_4\} \subset \mathcal{R}$ can span $V_{a,b}$: within the Open Butterfly modulo-$Y$ decomposition, Layer~3 requires at least \textbf{5~AND gates}.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Items (1) and (2) are exact finite computations verified inside Lean~4's pure kernel (\code{dillon\ub gr26\ub all5\ub max2\ub hits}) and reproduced deterministically by \code{scripts/\allowbreak verify\ub grassmannian\ub and\ub affine.py}.
+For (3), suppose $V_{a,b} \subseteq W := \mathrm{span}(r_1,r_2,r_3,r_4)$ with $r_i \in \mathcal{R}$.
+Since $\dim V_{a,b} = 3$, $\dim W \in \{3,4\}$.
+If $\dim W = 3$, then $W = V_{a,b}$ and $r_1 \in V_{a,b}^* \cap \mathcal{R}$, contradicting (1).
+Hence $\dim W = 4$, so $r_1,r_2,r_3,r_4$ are linearly independent and $W = V_{a,b} \oplus \F_2 r_1$.
+For each $i \in \{2,3,4\}$, $r_i \notin V_{a,b}$ by (1), so $r_i \in r_1 + V_{a,b}^*$; thus $r_2,r_3,r_4$ are three distinct elements of $(r_1 + V_{a,b}^*) \cap \mathcal{R}$, forcing $h(r_1) \ge 3$---contradicting (2).
+\end{proof}
+
+\begin{remark}[Scope of \Cref{thm:dillon-impossible}]
+\Cref{thm:dillon-impossible} proves tightness of $5$ Layer-3 ANDs ($3+3+5 = 11$ total) \emph{specifically within the Open Butterfly modulo-$Y$ decomposition}; it does \emph{not} rule out an arbitrary unstructured 10-AND circuit for Dillon/FIDES, which remains an open problem.
+\end{remark}
+
+Conversely, any of the $84$ pivots $r \in \mathcal{R}$ with $h(r)=2$ gives a 5-AND shared-gate Layer~3 ($1+2+2=5\,\mathrm{AND}$s).
+Combining $3+3+5 = \mathbf{11\,\mathrm{AND}}$s with linear-cone synthesis produces our 44-gate exact Dillon~(2010) circuit (\code{dillon\_2010\_6bit\_11and\_ad3.json}) and 41-gate Open Butterfly circuit (\code{dillon\_ea\_best\_6bit\_11and\_ad3.json}).
+Applying \Cref{prop:dillon-fides} to compose the 44-gate Dillon circuit with $x = M^{-1}(y\oplus 1)$, folding the constant-$1$ affine shift into $\mathrm{XNOR}$ gates ($w_6 = \mathrm{XNOR}(y_0,y_2) = x_0\oplus x_1$, $w_9 = \mathrm{XNOR}(y_0, y_4\oplus y_5) = x_0\oplus x_1\oplus x_2$), and algebraically eliminating $x_2$ via the output identity $\mathrm{out}_1 \oplus \mathrm{out}_3 = w_6 \oplus w_{31}$ yields our \textbf{45-gate} exact FIDES~(CHES~2013) circuit (\code{fides\_ches2013\_6bit\_11and\_ad3.json}, $11\,\mathrm{AND}+32\,\mathrm{XOR}+2\,\mathrm{XNOR}+0\,\mathrm{NOT}$, $\AD=3$, $\LD=14$).
+\Cref{tab:dillon-2026} and \Cref{fig:dillon-apn} summarize the complete 6-bit APN frontier, including SLICE~\cite{SLICE2026}'s compact $20\,\mathrm{AND}/69$-gate ($\LD=7$) $\AD=2$ circuit alongside our Lean-verified $32\,\mathrm{AND}$ $\AD=2$ reference witnesses.
 
 \begin{table}[t]
 \centering
-\caption{Flagship 2026 records in the $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$ (plus explicit $\mathrm{NOT}$) basis versus published state-of-the-art baselines.}
-\label{tab:sota}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llll@{}}
+\caption{Complete 6-bit APN (Dillon~2010, FIDES~CHES~2013, and Open Butterfly EA-class) circuit comparison ($\delta=2, \NL=24, \deg=4$).}
+\label{tab:dillon-2026}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}llrrrrrrrc@{}}
 \toprule
-Target S-Box & Published Baseline & \textbf{This Work (Lean~4 Certified)} & Improvement \\
+Target S-Box & Source / Artifact & Tot & AND & XOR & XNR & NOT & AD & LD & Lean~4 \\
 \midrule
-AES (FIPS~197), min gates & $113$ ($32\,\mathrm{AND}$, $\AD=5$)~\cite{BoyarPeralta2012} & \textbf{108} ($32\,\mathrm{AND}$, $73\,\mathrm{XOR}$, $3\,\mathrm{XNOR}$, $\AD=5$) & $-5$ gates ($-4.4\%$), $0\,\mathrm{NOT}$ \\
-AES (FIPS~197), $\AD=4$ & $128$ ($34\,\mathrm{AND}$, $\AD=4$)~\cite{BoyarPeralta2012} & \textbf{109} ($33\,\mathrm{AND}$, $73\,\mathrm{XOR}$, $3\,\mathrm{XNOR}$, $\AD=4$) & $-1\,\mathrm{AND}$, $-19$ gates \\
-AES (FIPS~197), $\AD=3$ & $42\,\mathrm{AND}$ tower baseline & \textbf{126} ($42\,\mathrm{AND}$, $82\,\mathrm{XOR}$, $2\,\mathrm{XNOR}$, $\AD=3$) & Optimal $\AD=3$, $0\,\mathrm{NOT}$ \\
-Exact FIDES/Dillon APN & $51$ ($12\,\mathrm{AND}$, $39\,\mathrm{XOR}$)~\cite{SLICE2026} & \textbf{44} ($11\,\mathrm{AND}$, $33\,\mathrm{XOR}$, $\AD=3$) & $-1\,\mathrm{AND}$ (MC), $-7$ gates \\
-Dillon EA-class APN & $12\,\mathrm{AND}$ (Butterfly)~\cite{PerrinUdovenkoBiryukov2016} & \textbf{41} ($11\,\mathrm{AND}$, $30\,\mathrm{XOR}$, $\AD=3$) & $-1\,\mathrm{AND}$ (MC), $41$ total \\
-Exact FIDES/Dillon $\AD=2$ & None published & \textbf{96} ($32\,\mathrm{AND}$, $64\,\mathrm{XOR}$, $\AD=2$) & First explicit optimal $\AD=2$ \\
-SM4 (GB/T~32907) & $115$ ($32\,\mathrm{AND}$, $83\,\mathrm{XOR}$) & \textbf{113} ($\AD=5$, $32\,\mathrm{AND}$) / \textbf{113} ($\AD=4$) & $-2$ gates (\Cref{sec:attribution}) \\
-8-bit Masking, $\AD=2$ & Bilgin~\cite{BilginToSC2020}: $\AD=3$ ($\delta=16$) & \textbf{63} ($16\,\mathrm{AND}$, $\AD=2$, $\delta=10, \NL=96$) & Stronger $\delta=10$ at $\AD=2$ \\
-8-bit Involutory, $\AD=3$ & Bilgin~\cite{BilginToSC2020}: non-inv ($\delta=16$) & \textbf{72} ($18\,\mathrm{AND}$, $\AD=3$, $\delta=10, \NL=96$) & Involutory, $\delta=10, \deg=6$ \\
+Exact FIDES (CHES~2013) & SLICE (\emph{TCHES 2026})~\cite{SLICE2026} & 51 & 12 & 39 & 0 & 0 & 3 & 10 & --- \\
+Exact FIDES (CHES~2013) & SLICE (\emph{TCHES 2026})~\cite{SLICE2026} & \textbf{69} & \textbf{20} & 49 & 0 & 0 & \textbf{2} & \textbf{7} & --- \\
+\midrule
+\textbf{Exact FIDES (CHES~2013)} & \code{fides\_ches2013\_6bit\_11and\_ad3} & \textbf{45} & \textbf{11} & 32 & 2 & 0 & 3 & 14 & Yes \\
+\textbf{Exact Dillon (2010)} & \code{dillon\_2010\_6bit\_11and\_ad3} & \textbf{44} & \textbf{11} & 33 & 0 & 0 & 3 & 11 & Yes \\
+\textbf{Open Butterfly (EA)} & \code{dillon\_ea\_best\_6bit\_11and\_ad3} & \textbf{41} & \textbf{11} & 30 & 0 & 0 & 3 & 11 & Yes \\
+Exact Dillon (2010) & \code{dillon\_2010\_6bit\_ad2} (ref.) & 96 & 32 & 64 & 0 & 0 & 2 & 16 & Yes \\
+Open Butterfly (EA) & \code{dillon\_ea\_6bit\_ad2} (ref.) & 94 & 32 & 62 & 0 & 0 & 2 & 16 & Yes \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}
-
-\section{The Homothety-Tower Identity and AES S-Box Records}\label{sec:homothety}
-
-The FIPS~197 AES S-box $S_{\mathrm{AES}} : \F_2^8 \to \F_2^8$ is defined as $S_{\mathrm{AES}}(x) = A_{\mathrm{AES}}(\mathrm{inv}(x))$, where $\mathrm{inv}(x) = x^{254}$ in $\F_{2^8} = \F_2[x]/(x^8+x^4+x^3+x+1)$ (with $\mathrm{inv}(0)=0$) and $A_{\mathrm{AES}}(y) = L_{\mathrm{AES}} y \oplus \code{0x63}$ is the standard circulant affine transformation.
-Tower-field implementations map $\F_{2^8}$ via a linear field isomorphism $T : \F_{2^8} \xrightarrow{\sim} \mathcal{T} = \F_{((2^2)^2)^2}$ into a normal-normal composite tower, invert inside $\mathcal{T}$ using $32$ (at $\AD=5$), $33$ (at $\AD=4$), or $42$ (at $\AD=3$) nonlinear $\mathrm{AND}$ gates, and map back via $L_{\mathrm{AES}} T^{-1}$.
-
-\subsection{The Homothety-Tower Identity}
-Previous tower-field searches~\cite{Canright2005,BoyarPeralta2010,BoyarPeralta2012} enumerated only the field isomorphisms $T$ (at most $64$ normal-normal tower bases: $8$ valid trace-$1$ extension constants $\nu \in \F_{2^4}$ times $8$ Frobenius automorphisms).
-We observe an elementary yet powerful symmetry of finite-field inversion that multiplies the design space by $255\times$:
-
-\begin{proposition}[Homothety-Tower Identity]\label{prop:homothety}
-For every nonzero scalar $c \in \F_{2^8}^*$ and every $x \in \F_{2^8}$ (with the convention $0^{-1} = 0$),
-\begin{equation}\label{eq:homothety}
-  x^{-1} = c \cdot (c \cdot x)^{-1}.
-\end{equation}
-Consequently, for any field isomorphism $T : \F_{2^8} \to \mathcal{T}$ and any $c \in \F_{2^8}^*$, letting $M_c \in \mathrm{GL}_8(\F_2)$ denote the $\F_2$-linear matrix of multiplication by $c$, the AES S-box factors as
-\begin{equation}\label{eq:homothety-factor}
-  S_{\mathrm{AES}}(x) = \underbrace{\bigl(L_{\mathrm{AES}} M_c T^{-1}\bigr)}_{M_{\mathrm{bot}}(T,c)} \circ \,\mathrm{inv}_{\mathcal{T}}\!\Bigl(\underbrace{\bigl(T M_c\bigr)}_{M_{\mathrm{top}}(T,c)} x\Bigr) \oplus \code{0x63},
-\end{equation}
-leaving the nonlinear tower core $\mathrm{inv}_{\mathcal{T}}$ completely unchanged while varying both the input linear layer $M_{\mathrm{top}}$ and the output linear layer $M_{\mathrm{bot}}$ across $64 \times 255 = 16{,}320$ distinct matrix pairs.
-\end{proposition}
-\begin{proof}
-If $x = 0$, then $c\cdot x = 0$, so $c\cdot(c\cdot 0)^{-1} = c\cdot 0 = 0 = 0^{-1}$.
-If $x \neq 0$, then $c \neq 0$ implies $cx \neq 0$ and $c\cdot(cx)^{-1} = c\cdot c^{-1} x^{-1} = x^{-1}$.
-Since $T$ is a field isomorphism, $T(y^{-1}) = \mathrm{inv}_{\mathcal{T}}(T(y))$ for all $y \in \F_{2^8}$, yielding~\eqref{eq:homothety-factor}.
-\end{proof}
-
-\Cref{fig:aes-pareto}(b) shows the exact distribution of the combined naive linear cost $\wt(M_{\mathrm{top}}) + \wt(M_{\mathrm{bot}})$ across all $16{,}320$ representations $(T, c)$.
-Restricting to the classical choice $c = 1$ traps the linear layers at a minimum naive cost of $41$ raw $\mathrm{XOR}$s (mean $52.00$), whereas exploring $c \in \F_{2^8}^*\setminus\{1\}$ unlocks an extreme left tail down to $31$ raw $\mathrm{XOR}$s ($-10$ raw $\mathrm{XOR}$s before common-subexpression sharing).
-Indeed, every single AES record winner in \Cref{tab:sota} arises from a non-trivial homothety: $c = 127$ for \code{AES-108} ($\AD=5$), $c = 29$ for \code{AES-109} ($\AD=4$), and $c = 133$ for \code{AES-126} ($\AD=3$).
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth]{fig_aes_pareto.pdf}
-  \caption{(a) Exact AES S-box Pareto frontier in the 2-input $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$ basis comparing Boyar--Peralta (2012)~\cite{BoyarPeralta2012} against our Lean~4.37.0-verified records (\code{AES-108}, \code{AES-109}, \code{AES-126}), together with the degree lower bound $\AD \ge \lceil\log_2 7\rceil = 3$. (b) Exact combined naive linear-layer XOR cost $\wt(M_{\mathrm{top}}) + \wt(M_{\mathrm{bot}})$ over all $16{,}320$ Homothety-Tower representations ($64$ normal-normal tower bases $\times$ $255$ scalars $c \in \F_{2^8}^*$): non-trivial homotheties $c \neq 1$ unlock a $-10$ raw-XOR left tail.}
-  \label{fig:aes-pareto}
+  \includegraphics[width=\textwidth]{fig_dillon_apn.pdf}
+  \caption{(a) Complete 6-bit APN frontier comparing SLICE (\emph{TCHES~2026})~\cite{SLICE2026} at $\AD=3$ ($12\,\mathrm{AND}/51$) and $\AD=2$ ($20\,\mathrm{AND}/69, \LD=7$) against our Lean~4.37.0-verified 11-AND circuits for exact FIDES~(CHES~2013, $45$ gates), exact Dillon~(2010, $44$ gates), and Open Butterfly ($41$ gates), plus our $\AD=2$ Lean reference witnesses ($96,94$). (b) Exact Open Butterfly $\Gr(2,6)/Y$ coset-intersection spectrum across all $497$ projected forms $\times 5$ APN parameters: identically $189, 224, 84$, and \textbf{0} forms have $0,1,2$, and $\ge 3$ intersections.}
+  \label{fig:dillon-apn}
 \end{figure}
 
-\subsection{Cross-Boundary Linear-Cone Synthesis and Zero-NOT XNOR Folding}
-Because $n_{\mathrm{in}} + n_{\mathrm{AND}} \le 64$ for every target S-box ($8+32=40$ for $\AD=5$, $8+33=41$ for $\AD=4$, $8+42=50$ for $\AD=3$), every linear or affine wire in the entire circuit can be represented exactly as an affine functional $(\alpha, \beta) \in \F_2^{n_{\mathrm{in}} + n_{\mathrm{AND}}} \times \F_2$ over the basis $\{x_0,\dots,x_{n-1}, a_0,\dots,a_{m-1}\}$.
-Rather than synthesizing $M_{\mathrm{top}}$, the internal tower $\mathrm{XOR}$s, and $M_{\mathrm{bot}}$ as isolated blocks, we re-synthesize the linear cones feeding each $\mathrm{AND}$ layer jointly across layer boundaries, enabling intermediate $\mathrm{XOR}$ hubs to be reused by both earlier and later cones.
-Simultaneously tracking wire polarity ($\text{negated} \in \{0,1\}$) folds every constant-$1$ affine shift of $\code{0x63}$ directly into $\mathrm{XNOR}$ gates at zero extra gate cost: all three AES records achieve \textbf{0 NOT gates} ($3$, $3$, and $2$ $\mathrm{XNOR}$ gates, respectively).
+\section{Unconditional 5-AND Depth-2 \texorpdfstring{$\F_{2^4}$}{GF(16)} Impossibility and Tight 6-AND Inverter}\label{sec:gf16}
 
-At optimal multiplicative depth $\AD=3$, standard quadratic-residue inversion in $\F_{2^8}/\F_{2^4}$ computes $\Delta = x_h x_l \oplus \nu (x_h \oplus x_l)^2$ in Layer~1 ($9\,\mathrm{AND}$s), then directly computes $\Delta^{-1} = \Delta^{14} = \Delta^2 \cdot \Delta^4 \cdot \Delta^8$ via parallel degree-$4$ and degree-$6$ tower products in Layers~2 and~3 ($21 + 12 = 33\,\mathrm{AND}$s), for $42\,\mathrm{AND}$s total and $126$ gates (\code{aes\_sbox\_42and\_ad3.json}).
+In the normal-normal composite tower $\F_{2^8}/\F_{2^4}$, inversion decomposes into Layer~1 ($9\,\mathrm{AND}$s), the middle $\F_{2^4}$ inverter, and two final $\F_{2^4}$ multiplications ($18\,\mathrm{AND}$s, depth~$1$).
+Boyar and Peralta's 5-AND $\F_{2^4}$ inverter~\cite{BoyarPeralta2010} has $\AD = 3$ (yielding total AES $\AD = 5$).
+Can \emph{any} combinational circuit over $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR},\mathrm{NOT}\}$ compute $\F_{2^4}$ inversion with $\le 5\,\mathrm{AND}$s at $\AD \le 2$?
+We prove unconditionally inside Lean~4's pure kernel that the answer is \textbf{no}---closing the formalization directly at the level of arbitrary Boolean DAGs with zero external dimension hypotheses.
 
-\section{Exact 6-AND Depth-2 \texorpdfstring{$\F_{2^4}$}{GF(16)} Inverter and 5-AND Impossibility}\label{sec:gf16}
-
-In the normal-normal composite tower $\F_{2^8} / \F_{2^4}$, inverting an element decomposes into:
-(i)~Layer~1 ($9\,\mathrm{AND}$s) computing the $\F_{2^4}$-norm $\Delta$;
-(ii)~the middle $\F_{2^4}$ inverter computing $\Delta^{-1}$; and
-(iii)~the final two $\F_{2^4}$ multiplications ($18\,\mathrm{AND}$s, depth~$1$).
-Boyar and Peralta's 5-AND $\F_{2^4}$ inverter has $\AD = 3$, forcing total AES depth $1 + 3 + 1 = 5$ ($9+5+18 = 32\,\mathrm{AND}$s).
-A natural question is whether \emph{any} 5-AND $\F_{2^4}$ inverter can operate at $\AD = 2$ (which would yield a 32-AND, $\AD=4$ AES S-box).
-We settle this question completely in the negative, and construct a tight 6-AND depth-2 inverter.
-
-\begin{theorem}[5-AND Depth-2 $\F_{2^4}$ Impossibility]\label{thm:gf16-impossible}
-Let $f : \F_2^4 \to \F_2^4$ be $\F_{2^4}$ inversion ($x \mapsto x^{14}$ in any $\F_2$-basis).
-No combinational circuit over $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR},\mathrm{NOT}\}$ with at most $5$ $\mathrm{AND}$ gates can compute $f$ at $\AD \le 2$ (Lean~4: \code{gf16\ub 5and\ub ad2\ub impossible}).
+\begin{theorem}[Unconditional General-Circuit 5-AND Depth-2 $\F_{2^4}$ Impossibility]\label{thm:gf16-impossible}
+Let $c$ be \textbf{any} well-formed combinational circuit over $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR},\mathrm{NOT}\}$ with $4$ inputs, $4$ outputs, $\AD(c) \le 2$, and $\mathrm{countAnd}(c) \le 5$.
+Then $c$ cannot compute $\F_{2^4}$ inversion $x \mapsto x^{14}$ in $\F_2[x]/(x^4+x+1)$ (or any $\F_2$-basis-isomorphic $\F_{2^4}$ inverter):
+\[
+  \neg\bigl(\forall x \in \F_2^4,\; c.\mathrm{eval}(x) = \mathrm{gf16InvStd}(x)\bigr).
+\]
+Formally proved in pure-kernel Lean~4 as \code{gf16\ub 5and\ub ad2\ub impossible\ub general}.
 \end{theorem}
 \begin{proof}
-Every output coordinate of $\F_{2^4}$ inversion has algebraic degree $3$, and its four cubic parts (projections onto the $4$-dimensional quotient $\F_2[x_0,x_1,x_2,x_3]_{\le 3} / \F_2[x_0,x_1,x_2,x_3]_{\le 2}$) are linearly independent over $\F_2$, hence span a $4$-dimensional cubic subspace $C_{\mathrm{inv}}$ of cardinality $2^4 = 16$ (formally proved in Lean~4 as \code{gf16\_inv\_cubic\_span\_size\_16}).
+For any 4-variable Boolean function represented by its 16-bit truth table $t \in \F_2^{16}$, define its exact degree-3 ANF projection $\pi_3(t) = (c_{012}, c_{013}, c_{023}, c_{123}) \in \F_2^4$ via the four weight-8 M\"{o}bius parity masks (\code{0x00ff}, \code{0x0f0f}, \code{0x3333}, \code{0x5555}).
+Because every mask has even Hamming weight, $\pi_3$ is $\F_2$-linear and complement-invariant: $\pi_3(a \oplus b) = \pi_3(a) \oplus \pi_3(b)$ and $\pi_3(\neg a) = \pi_3(a)$ (hence $\mathrm{XOR}$, $\mathrm{XNOR}$, and $\mathrm{NOT}$ preserve orthogonality to any fixed linear functional $m \in \F_2^4$).
 
-Suppose for contradiction that a circuit with $m \le 5$ $\mathrm{AND}$ gates computes $f$ at $\AD \le 2$.
-Let $k_1$ be the number of depth-$1$ $\mathrm{AND}$ gates and $k_2 = m - k_1$ the number of depth-$2$ $\mathrm{AND}$ gates.
-Depth-$1$ $\mathrm{AND}$ gates have algebraic degree $\le 2$ and contribute nothing to the cubic quotient; thus every cubic component of $f$ must lie in the $\F_2$-span of the cubic parts of the $k_2$ depth-$2$ $\mathrm{AND}$ gates.
-Since $\dim C_{\mathrm{inv}} = 4$, we must have $k_2 \ge 4$, which forces $k_1 \le 5 - 4 = 1$.
-If $k_1 = 0$, no depth-$2$ gate exists, impossible.
-If $k_1 = 1$, there is a single depth-$1$ quadratic gate $q = \ell_1 \cdot \ell_2$ (with $\ell_1,\ell_2 \in (\F_2^4)^*$).
-Every depth-$2$ $\mathrm{AND}$ gate has inputs of the form $a + \alpha q$ and $b + \beta q$ with $a,b$ affine and $\alpha,\beta \in \F_2$; its cubic part is therefore $(\alpha b + \beta a + \alpha\beta q)\cdot q$ modulo degree $\le 2$, which lies in the space $\{L \cdot q \bmod \deg \le 2 : L \in (\F_2^4)^*\}$.
-Because $\ell_1 \cdot q = \ell_1^2 \ell_2 = \ell_1\ell_2 = q$ and $\ell_2 \cdot q = q$ both have degree $\le 2$, the linear map $L \mapsto L \cdot q \bmod \deg \le 2$ annihilates the $2$-dimensional subspace $\mathrm{span}(\ell_1,\ell_2)$ whenever $\ell_1 \neq \ell_2$ (and is identically zero if $\ell_1 = \ell_2$ or either is zero).
-Hence $\dim\{L \cdot q \bmod \deg \le 2\} \le 4 - 2 = 2 < 4$ (also verified exhaustively over all $15 \times 15$ linear pairs in Lean~4 as \code{gf16\_single\_quad\_cubic\_dim\_le\_2}), contradicting $\dim C_{\mathrm{inv}} = 4$.
+Let $k_1$ and $k_2$ be the counts of $\mathrm{AND}$ gates in $c$ whose wire AND-depth equals $1$ and $2$, respectively; then $k_1 + k_2 \le \mathrm{countAnd}(c) \le 5$.
+By structural induction on the topological gate list of $c$, every depth-$0$ wire is an affine function $\mathrm{aff}_4(i)$ ($i < 32$), and every depth-$\le 1$ wire has $\pi_3 = 0$ (since every quadratic product $\mathrm{aff}_4(i) \land \mathrm{aff}_4(j)$ satisfies $\pi_3 = 0$).
+We exhibit a nonzero functional $m \in \F_2^4 \setminus \{0\}$ annihilating $\pi_3(w)$ on every depth-$\le 2$ wire $w$ of $c$ in all three cases:
+\begin{itemize}
+  \item \emph{Case 1 ($k_1 = 0$):} No wire ever reaches depth $\ge 1$, so every wire has $\pi_3 = 0$; take $m = 1$.
+  \item \emph{Case 2 ($k_1 \ge 2$, hence $k_2 \le 3$):} Let $v_1,\dots,v_{k_2} \in \F_2^4$ be the $\pi_3$-images of the at most $3$ depth-$2$ $\mathrm{AND}$ gates. By the pigeonhole principle on the linear map $m \mapsto (\langle m,v_1\rangle,\langle m,v_2\rangle,\langle m,v_3\rangle) : \F_2^4 \to \F_2^3$ ($16 > 8$), there exists $m \neq 0$ orthogonal to all $v_j$.
+  \item \emph{Case 3 ($k_1 = 1$):} Let $q = \mathrm{aff}_4(i_a) \land \mathrm{aff}_4(i_b)$ be the unique depth-$1$ $\mathrm{AND}$ gate. By induction along the remaining suffix of $c$, every depth-$\le 1$ wire has the exact normal form $\mathrm{aff}_4(u) \oplus \alpha q$ ($\alpha \in \F_2$). Expanding $(\mathrm{aff}_4(u)\oplus \alpha q)\land(\mathrm{aff}_4(v)\oplus \beta q)$ modulo degree $\le 2$ shows that every depth-$2$ $\mathrm{AND}$ gate's cubic part lies in $\mathrm{span}\{\pi_3(q \land x_k) : k \in \{0,1,2,3\}\}$, which depends only on the linear parts $(i_a \bmod 16, i_b \bmod 16)$. Exhaustive kernel verification over all $16\times 16 = 256$ linear pairs yields an explicit nonzero $m = \mathrm{findQuadOrth}(i_a, i_b)$ annihilating $\pi_3(q \land x_k)$ for all $k \in \{0,1,2,3\}$, hence annihilating every depth-$2$ $\mathrm{AND}$ gate.
+\end{itemize}
+By induction on $c$'s gate list, $\langle m, \pi_3(w)\rangle = 0$ holds for every wire $w$ of depth $\le 2$, and since $\AD(c) \le 2$ this includes all $4$ output wires of $c$ (\code{circuit4\ub 5and\ub ad2\ub cubic\ub rank\ub lt\ub 4}).
+Conversely, kernel verification confirms that for all $15$ nonzero $m \in \F_2^4$, at least one output bit of $\mathrm{gf16InvStd}$ has $\langle m, \pi_3(\mathrm{out}_i)\rangle = 1$ (full cubic rank $4$)---contradiction.
 \end{proof}
 
 \begin{theorem}[Tight 6-AND Depth-2 $\F_{2^4}$ Inverter]\label{thm:gf16-6and}
@@ -198,105 +242,97 @@ In the normal basis of $\F_{2^4} = \F_2[x]/(x^4+x+1)$ with coordinates $(d_0,d_1
 \end{align*}
 \end{theorem}
 
-Embedding this 6-AND depth-2 core into the Homothety-Tower framework immediately gives $9 + 6 + 18 = 33\,\mathrm{AND}$ gates at strict $\AD = 1 + 2 + 1 = 4$, yielding our \textbf{109-gate} AES S-box (\code{aes\_sbox\_33and\_ad4.json}, $0\,\mathrm{NOT}$, $\LD=26$)---cutting Boyar--Peralta's $\AD=4$ AES circuit by $-1\,\mathrm{AND}$ and $-19$ total gates.
+\section{The Homothety-Tower Identity and the 2026 AES S-Box Landscape}\label{sec:homothety}
 
-\section{11-AND Dillon / FIDES 6-Bit APN via Grassmannian \texorpdfstring{$\Gr(2,6)$}{Gr(2,6)}}\label{sec:dillon}
+The FIPS~197 AES S-box is $S_{\mathrm{AES}}(x) = L_{\mathrm{AES}}(\mathrm{inv}(x)) \oplus \code{0x63}$ over $\F_{2^8} = \F_2[x]/(x^8+x^4+x^3+x+1)$.
+Classical tower-field searches~\cite{Canright2005,BoyarPeralta2010,BoyarPeralta2012} enumerated at most $64$ normal-normal field isomorphisms $T : \F_{2^8} \xrightarrow{\sim} \mathcal{T} = \F_{((2^2)^2)^2}$.
+Exploiting the multiplicative scaling symmetry of finite-field inversion enlarges this space by $255\times$:
 
-Dillon's 6-bit APN permutation~\cite{BrowningDillon2010} is the unique known APN permutation in even dimension $n=6$ (up to CCZ-equivalence), with optimal differential uniformity $\delta = 2$, optimal nonlinearity $\NL = 24$, and algebraic degree $\deg = 4$.
-Perrin, Udovenko, and Biryukov~\cite{PerrinUdovenkoBiryukov2016} proved that Dillon's permutation is EA-equivalent to the \emph{Open Butterfly} $H_{a,b} : \F_{2^3}^2 \to \F_{2^3}^2$:
-\begin{equation}\label{eq:butterfly}
-  u = (x \oplus b y^3)^5 \oplus a y, \qquad v = (y \oplus a u)^3 \oplus b u^3,
+\begin{proposition}[Homothety-Tower Identity]\label{prop:homothety}
+For every $c \in \F_{2^8}^*$ and every $x \in \F_{2^8}$ (with $0^{-1}=0$), $x^{-1} = c\cdot(cx)^{-1}$.
+Hence for any field isomorphism $T : \F_{2^8} \to \mathcal{T}$ and $M_c \in \mathrm{GL}_8(\F_2)$ denoting multiplication by $c$,
+\begin{equation}\label{eq:homothety-factor}
+  S_{\mathrm{AES}}(x) = \underbrace{\bigl(L_{\mathrm{AES}} M_c T^{-1}\bigr)}_{M_{\mathrm{bot}}(T,c)} \circ \,\mathrm{inv}_{\mathcal{T}}\!\Bigl(\underbrace{\bigl(T M_c\bigr)}_{M_{\mathrm{top}}(T,c)} x\Bigr) \oplus \code{0x63},
 \end{equation}
-which is an APN permutation for exactly five parameter pairs $(a,b) \in \mathcal{P}_{\mathrm{APN}} = \{(2,1),\allowbreak (4,1),\allowbreak (4,2),\allowbreak (6,1),\allowbreak (6,4)\}$ over $\F_{2^3} = \F_2[t]/(t^3+t+1)$.
+keeping the nonlinear tower core $\mathrm{inv}_{\mathcal{T}}$ fixed while sweeping $64 \times 255 = 16{,}320$ linear-layer pairs $(M_{\mathrm{top}}, M_{\mathrm{bot}})$.
+\end{proposition}
 
-\subsection{Grassmannian \texorpdfstring{$\Gr(2,6)$}{Gr(2,6)} Bilinear Reduction Modulo \texorpdfstring{$Y$}{Y}}
-In~\eqref{eq:butterfly}, Layer~1 computes $y^3$ in $3\,\mathrm{AND}$s and Layer~2 computes $(x \oplus b y^3)^5$ in $3\,\mathrm{AND}$s (since $z \mapsto z^5 = z^4 \cdot z$ is quadratic over $\F_2$ and hence uses $3\,\mathrm{AND}$s over $\F_{2^3}$).
-All prior implementations (including Open Butterfly~\cite{PerrinUdovenkoBiryukov2016} and SLICE~\cite{SLICE2026}) spend $6\,\mathrm{AND}$s on Layer~3 ($3$ for $(y\oplus au)^3$ plus $3$ for $u^3$), totaling $3+3+6 = 12\,\mathrm{AND}$s.
-
-Our key insight is that the three quadratic monomials $Y = \mathrm{span}_{\F_2}(y_0 y_1, y_0 y_2, y_1 y_2)$ are \emph{already computed in Layer~1} (since $y^3$ is invertible on the 3-dimensional space of pure $y$-quadratics).
-Each output bit $v_k(y,u)$ ($k \in \{0,1,2\}$) of Layer~3 is quadratic in the 6 variables $z = (y_0,y_1,y_2,u_0,u_1,u_2) \in \F_2^6$, and hence determines an alternating $6\times 6$ bilinear matrix $B_k \in \mathrm{Alt}_6(\F_2) \cong \F_2^{15}$.
-Projecting modulo the $3$-dimensional Layer-1 subspace $Y$ maps $\mathrm{Alt}_6(\F_2) \to \mathrm{Alt}_6(\F_2)/Y \cong \F_2^{12}$ (indexed by the $12$ pairs $(i,j)$ with $0\le i < j < 6$ and $j \ge 3$).
-
-Every $\mathrm{AND}$ gate $\ell_1(z) \land \ell_2(z)$ adds a rank-$2$ alternating matrix $\ell_1 \wedge \ell_2 \in \Gr(2,6) \subset \mathrm{Alt}_6(\F_2)$.
-Over $\F_2$, the Grassmannian $\Gr(2,6)$ contains $(2^6-1)(2^5-1)/((2^2-1)(2^1-1)) = 651$ rank-$2$ alternating matrices; projecting modulo $Y$ yields exactly $|\mathcal{R}| = 497$ distinct nonzero vectors in $\F_2^{12}$.
-Meanwhile, the three projected output forms $[B_0],[B_1],[B_2] \in \F_2^{12}$ span a $3$-dimensional subspace $V_{a,b} \subset \F_2^{12}$ containing $7$ nonzero vectors $V_{a,b}^*$.
-
-\begin{theorem}[Grassmannian $\Gr(2,6)$ Tightness]\label{thm:dillon-impossible}
-For every APN Open Butterfly parameter pair $(a,b) \in \{(2,1), (4,1), (4,2), (6,1), (6,4)\}$ (Lean~4: \code{dillon\ub gr26\ub 4and\ub impossible}):
-\begin{enumerate}
-  \item $V_{a,b}^* \cap \mathcal{R} = \emptyset$ (every nonzero linear combination of $[B_0],[B_1],[B_2]$ has alternating rank $4$ modulo $Y$, never $2$).
-  \item For every $r \in \mathcal{R}$, the coset intersection count $h(r) := |(r + V_{a,b}^*) \cap \mathcal{R}|$ satisfies $h(r) \le 2$, with the exact parameter-invariant spectrum (\Cref{fig:dillon-apn}(b)):
-  \begin{align*}
-    |\{r \in \mathcal{R} : h(r) = 0\}| &= 189, &
-    |\{r \in \mathcal{R} : h(r) = 1\}| &= 224, \\
-    |\{r \in \mathcal{R} : h(r) = 2\}| &= 84, &
-    |\{r \in \mathcal{R} : h(r) \ge 3\}| &= 0.
-  \end{align*}
-  \item Consequently, \emph{no} 4-element subset $\{r_1,r_2,r_3,r_4\} \subset \mathcal{R}$ can span $V_{a,b}$: Layer~3 requires at least \textbf{5~AND gates} over $\Gr(2,6) / Y$.
-\end{enumerate}
-\end{theorem}
-\begin{proof}
-Items (1) and (2) are finite exact computations verified inside Lean~4's pure kernel (see \code{dillon\_gr26\_all5\_max2\_hits}).
-To deduce (3), suppose $V_{a,b} \subseteq \mathrm{span}(r_1,r_2,r_3,r_4)$ with $r_i \in \mathcal{R}$.
-Let $W = \mathrm{span}(r_1,r_2,r_3,r_4)$; since $\dim V_{a,b} = 3$, we have $\dim W \in \{3,4\}$.
-If $\dim W = 3$, then $W = V_{a,b}$ and $r_1 \in V_{a,b}^* \cap \mathcal{R}$, contradicting (1).
-Hence $\dim W = 4$, so $r_1,r_2,r_3,r_4$ are linearly independent and $W = V_{a,b} \oplus \F_2 r_1$.
-For each $i \in \{2,3,4\}$, we have $r_i \notin V_{a,b}$ by (1), so $r_i \in r_1 + V_{a,b}^*$; thus $r_2,r_3,r_4$ are three distinct elements of $(r_1 + V_{a,b}^*) \cap \mathcal{R}$, forcing $h(r_1) \ge 3$---contradicting (2).
-\end{proof}
-
-Conversely, the $84$ elements $r \in \mathcal{R}$ with $h(r) = 2$ immediately yield \textbf{5-AND} Layer~3 decompositions in which a single shared rank-$2$ $\mathrm{AND}$ gate contributes simultaneously to two output bits of $v$ ($1 + 2 + 2 = 5\,\mathrm{AND}$s).
-Combining $3 + 3 + 5 = \mathbf{11\,\mathrm{AND}}$s with exact affine-equivalence matching to the FIDES/Dillon lookup table~\cite{Biryukov2003} and linear-cone synthesis produces:
+As shown in \Cref{fig:aes-pareto}(b), fixing $c=1$ limits the combined naive linear cost $\wt(M_{\mathrm{top}}) + \wt(M_{\mathrm{bot}})$ to a minimum of $41$ raw $\mathrm{XOR}$s (mean $52.00$), whereas non-trivial homotheties $c \neq 1$ unlock a left tail down to $31$ raw $\mathrm{XOR}$s ($-10$ raw $\mathrm{XOR}$s).
+Joint cross-boundary linear-cone synthesis and polarity-tracked $\mathrm{XNOR}$ folding yield three Lean~4.37.0-certified, strictly NOT-free ($0\,\mathrm{NOT}$) AES circuits:
 \begin{itemize}
-  \item \textbf{Exact FIDES/Dillon (\code{dillon\_fides\_6bit\_11and\_ad3.json})}: $11\,\mathrm{AND} + 33\,\mathrm{XOR} = \mathbf{44}$ gates, $\AD=3$, $\LD=11$, $0\,\mathrm{XNOR}$, $0\,\mathrm{NOT}$---improving SLICE (\emph{TCHES~2026}, $12\,\mathrm{AND} + 39\,\mathrm{XOR} = 51$) by $-1\,\mathrm{AND}$ and $-7$ total gates ($-13.7\%$).
-  \item \textbf{Dillon EA-class (\code{dillon\_ea\_best\_6bit\_11and\_ad3.json})}: $11\,\mathrm{AND} + 30\,\mathrm{XOR} = \mathbf{41}$ gates, $\AD=3$, $\LD=11$.
-\end{itemize}
-
-\subsection{First Explicit Optimal AND-Depth-2 Dillon APN Circuits}
-Because Dillon's permutation has algebraic degree $4$, its theoretical minimum multiplicative depth is $\AD = \lceil \log_2 4 \rceil = 2$.
-Every degree-$4$ Boolean function can be written as a sum of products of quadratic forms; factoring the 6 output ANF polynomials of $H_{2,1}$ into $15$ shared Layer-1 quadratic $\mathrm{AND}$ gates followed by $17$ Layer-2 $\mathrm{AND}$ gates produces the first explicit verified $\AD=2$ circuits for Dillon's 6-bit APN permutation (\Cref{fig:dillon-apn}(a)):
-\textbf{96 gates} ($32\,\mathrm{AND} + 64\,\mathrm{XOR}$, $\AD=2$, $\LD=16$) for exact FIDES/Dillon and \textbf{94 gates} ($32\,\mathrm{AND} + 62\,\mathrm{XOR}$, $\AD=2$, $\LD=16$) for the EA-class Open Butterfly $H_{2,1}$.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\textwidth]{fig_dillon_apn.pdf}
-  \caption{(a) Multiplicative complexity and gate-count frontier for Dillon's 6-bit APN permutation ($\delta=2, \NL=24, \deg=4$), showing our $-1\,\mathrm{AND}$ / $-7$-gate improvement over SLICE (\emph{TCHES~2026}) at $\AD=3$ and the first explicit optimal $\AD=2$ circuits. (b) Exact Grassmannian $\Gr(2,6)/Y$ coset-intersection spectrum across all $497$ nonzero projected rank-2 forms and all $5$ APN Open Butterfly parameter pairs: identically $189$, $224$, $84$, and \textbf{0} forms have $0$, $1$, $2$, and $\ge 3$ intersections, proving 4-AND Layer~3 impossibility and 5-AND tightness.}
-  \label{fig:dillon-apn}
-\end{figure}
-
-\section{SM4, Involutory Tower, and Ultra-Low-Depth Masking S-Boxes}\label{sec:custom}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\textwidth]{fig_sbox_gate_profiles.pdf}
-  \caption{(a) Exact per-layer $\mathrm{AND}$-gate distribution across nine flagship circuits parsed directly from \code{data/*.json}, illustrating the $9{+}1{+}2{+}8{+}12=32$ ($\AD=5$), $9{+}2{+}4{+}18=33$ ($\AD=4$), and $9{+}21{+}12=42$ ($\AD=3$) tower profiles alongside $3{+}3{+}5=11$ (\code{FIDES-44}) and $15{+}17=32$ (\code{FIDES-96}). (b) Complete gate-type breakdown ($\mathrm{AND}$, $\mathrm{XOR}$, $\mathrm{XNOR}$, $\mathrm{NOT}$) across all 15 formally verified circuits.}
-  \label{fig:profiles}
-\end{figure}
-
-Applying the same Homothety-Tower and linear-cone framework across additional cryptographic targets yields 15 flagship circuits whose complete Lean~4-certified metrics are summarized in \Cref{tab:all15} and \Cref{fig:profiles}:
-\begin{itemize}
-  \item \textbf{GB/T~32907-2016 SM4 S-box:} $S_{\mathrm{SM4}}(x) = A_{\mathrm{SM4}}(\mathrm{inv}_{\code{0x1f5}}(A_{\mathrm{SM4}}(x)))$ with double affine shift $\code{0xd3}$. We certify \textbf{113 gates} at $\AD=5$ ($32\,\mathrm{AND}$), \textbf{113 gates} at $\AD=4$ ($33\,\mathrm{AND}$), and \textbf{130 gates} at optimal $\AD=3$ ($42\,\mathrm{AND}$, $0\,\mathrm{NOT}$).
-  \item \textbf{8-bit Optimal Involutory Tower S-Boxes ($\delta=4,\NL=112,\deg=7$):} Conjugating $\mathrm{inv}$ by an optimized tower basis $T$ directly gives self-inverse S-boxes $x \mapsto T^{-1}(\mathrm{inv}(T(x)))$ with zero affine constant ($0\,\mathrm{XNOR}, 0\,\mathrm{NOT}$): \textbf{96 gates} at $\AD=5$ ($32\,\mathrm{AND}$, $\LD=16$), \textbf{98 gates} at $\AD=4$ ($33\,\mathrm{AND}$, $\LD=14$), and \textbf{112 gates} at $\AD=3$ ($42\,\mathrm{AND}$, \textbf{$\LD=11$}).
-  \item \textbf{Ultra-Low-Depth Masking S-Boxes:} At strict $\AD=2$, \code{s2\_md2\_16and\_chi53} achieves $\delta=10, \NL=96, \deg=4$ in only \textbf{16~ANDs and 63 total gates} ($\LD=12$), improving upon Bilgin et al.'s $\AD=3$ Bridge uniformity ($\delta=16, \NL=96$)~\cite{BilginToSC2020} at strictly lower depth. At $\AD=3$, \code{s2\_md3\_18and\_minv6\_involutory} achieves $\delta=10, \NL=96, \deg=6$ and \textbf{involutivity} in \textbf{18~ANDs and 72 total gates}.
+  \item \textbf{\code{AES-126} ($\AD=3$, $c=133$):} $42\,\mathrm{AND} + 82\,\mathrm{XOR} + 2\,\mathrm{XNOR} + 0\,\mathrm{NOT} = \mathbf{126}$ gates ($\LD=21$)---saving \textbf{$-10$ gates ($-7.35\%$)} compared to SLICE~\cite{SLICE2026}'s $136$-gate ($\LD=13$) and $149$-gate ($\LD=12$) optimal-$\AD=3$ circuits (while SLICE achieves strictly lower total logic depth).
+  \item \textbf{\code{AES-109} ($\AD=4$, $c=29$):} embeds our 6-AND $\AD=2$ $\F_{2^4}$ inverter (\Cref{thm:gf16-6and}) for $9+6+18 = 33\,\mathrm{AND} + 73\,\mathrm{XOR} + 3\,\mathrm{XNOR} + 0\,\mathrm{NOT} = 109$ gates ($\LD=26$).
+  \item \textbf{\code{AES-108} ($\AD=5$, $c=127$):} $32\,\mathrm{AND} + 73\,\mathrm{XOR} + 3\,\mathrm{XNOR} + 0\,\mathrm{NOT} = 108$ gates ($\LD=28$).
 \end{itemize}
 
 \begin{table}[t]
 \centering
-\caption{Complete suite of all 15 flagship circuits formally verified in pure-kernel Lean~4.37.0 (\code{SboxAES108/Main.lean}) and cross-checked by Python~3, strict C99, and Julia.}
-\label{tab:all15}
+\caption{Complete 2026 FIPS~197 AES S-box comparison in $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$ ($0\,\mathrm{NOT}$).}
+\label{tab:aes-2026}
+\small
+\begin{tabular}{@{}lrrrrrc@{}}
+\toprule
+Reference / Artifact & Total & AND & AD & LD & NOT & Lean~4 \\
+\midrule
+Boyar--Peralta (SEA 2010)~\cite{BoyarPeralta2010} & 115 & 32 & 6 & 28 & 0 & --- \\
+\c{C}al{\i}k (2013)~\cite{Calik2013} & 113 & 32 & 6 & 27 & 0 & --- \\
+Boyar--Peralta (IFIP SEC 2012)~\cite{BoyarPeralta2012} & 128 & 34 & 4 & 16 & 0 & --- \\
+Boyar--Find--Peralta (2019)~\cite{BoyarFindPeralta2019} & 125 & 34 & 4 & 16 & 0 & --- \\
+SLICE (\emph{TCHES 2026})~\cite{SLICE2026} & 136 & 42 & 3 & 13 & 0 & --- \\
+SLICE (\emph{TCHES 2026})~\cite{SLICE2026} & 149 & 42 & 3 & \textbf{12} & 0 & --- \\
+NIST Circuit Complexity Inventory (2026)~\cite{NISTInventory2026} & 128 & \textbf{28} & 5 & 20 & 0 & --- \\
+NIST Circuit Complexity Inventory (2026)~\cite{NISTInventory2026} & 107 & 33 & 4 & 20 & 0 & --- \\
+Swapnil Jain (2026)~\cite{Jain2026} & \textbf{106} & 34 & 4 & 24 & 0 & --- \\
+\midrule
+\code{aes\_sbox\_32and\_ad5} (Homothety-Tower) & 108 & 32 & 5 & 28 & 0 & Yes \\
+\code{aes\_sbox\_33and\_ad4} (6-AND $\F_{2^4}$ core) & 109 & 33 & 4 & 26 & 0 & Yes \\
+\textbf{\code{aes\_sbox\_42and\_ad3} (compact $\AD=3$)} & \textbf{126} & 42 & \textbf{3} & 21 & 0 & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_aes_pareto.pdf}
+  \caption{(a) Complete 2026 FIPS~197 AES S-box gate-count landscape in $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$, plotting classical milestones (BP10, \c{C}al{\i}k13, BP12, BFP19), 2026 benchmarks (SLICE~\cite{SLICE2026}, NIST Inventory~\cite{NISTInventory2026}, Jain~\cite{Jain2026}), and our Lean~4.37.0-verified Homothety-Tower frontier (\code{AES-108}, \code{AES-109}, \code{AES-126}, saving $-10$ gates at optimal $\AD=3$ vs.\ SLICE). (b) Exact combined naive linear-layer cost $\wt(M_{\mathrm{top}}) + \wt(M_{\mathrm{bot}})$ across all $16{,}320$ Homothety-Tower representations ($c \neq 1$ unlocks a $-10$ raw-XOR left tail).}
+  \label{fig:aes-pareto}
+\end{figure}
+
+\section{SM4, Involutory Tower, and Low-Depth Masking S-Boxes}\label{sec:custom}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_sbox_gate_profiles.pdf}
+  \caption{(a) Exact per-layer $\mathrm{AND}$-gate distribution across ten flagship circuits parsed directly from \code{data/*.json}, showing $9{+}1{+}2{+}8{+}12=32$ ($\AD=5$), $9{+}2{+}4{+}18=33$ ($\AD=4$), $9{+}21{+}12=42$ ($\AD=3$), and $3{+}3{+}5=11$ on both \code{Dillon10-44} and \code{FIDES13-45}. (b) Complete gate-type composition ($\mathrm{AND}$, $\mathrm{XOR}$, $\mathrm{XNOR}$, $\mathrm{NOT}$) across all 16 formally verified circuits.}
+  \label{fig:profiles}
+\end{figure}
+
+Applying the same framework across additional targets yields 16 formally verified circuits (\Cref{tab:all16}, \Cref{fig:profiles}):
+\begin{itemize}
+  \item \textbf{GB/T~32907-2016 SM4 S-box:} $113$ gates at $\AD=5$ ($32\,\mathrm{AND}, 1\,\mathrm{NOT}$), $113$ gates at $\AD=4$ ($33\,\mathrm{AND}, 2\,\mathrm{NOT}$), and $130$ gates at optimal $\AD=3$ ($42\,\mathrm{AND}, 0\,\mathrm{NOT}$). We explicitly note the $1$ and $2$ unary $\mathrm{NOT}$ gates on the $\AD=5,4$ SM4 circuits (stemming from SM4's double affine shift \code{0xd3}) and credit prior tower-field SM4 optimizations by Wei et al.~\cite{WeiSM42019}.
+  \item \textbf{8-Bit Optimal Involutory Tower S-Boxes ($\delta=4, \NL=112, \deg=7$):} Maps of the form $x \mapsto T^{-1}(\mathrm{inv}(T(x)))$ with $0\,\mathrm{XNOR}, 0\,\mathrm{NOT}$ achieve \textbf{96~gates} at $\AD=5$ ($\LD=16$), \textbf{98~gates} at $\AD=4$ ($\LD=14$), and \textbf{112~gates} at $\AD=3$ ($\LD=11$).
+  \item \textbf{8-Bit Ultra-Low-Depth Masking Candidates:} \code{s2\_md2\_16and\_chi53} achieves $\delta=10, \NL=96, \deg=4$ in $16\,\mathrm{AND}/63$ gates at strict $\AD=2$ ($\LD=12$), improving the uniformity of Bilgin et al.'s $\AD=3$ Bridge S-box ($\delta=16, \NL=96$)~\cite{BilginToSC2020} at strictly lower depth; \code{s2\_md3\_18and\_minv6\_involutory} achieves $\delta=10, \NL=96, \deg=6$ and involutivity in $18\,\mathrm{AND}/72$ gates at $\AD=3$ (subject to \Cref{rem:basis-masking}).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Complete suite of all 16 circuits formally verified in pure-kernel Lean~4.37.0 (\code{SboxAES108/Main.lean}) and cross-checked by Python~3, strict C99, and Julia.}
+\label{tab:all16}
 \scriptsize
-\setlength{\tabcolsep}{3.4pt}
+\setlength{\tabcolsep}{3.2pt}
 \begin{tabular}{@{}lrrrrrrrrrrrc@{}}
 \toprule
 Circuit Artifact (\code{data/*.json}) & $n$ & Tot & AND & XOR & XNR & NOT & AD & LD & $\delta$ & NL & deg & Inv \\
 \midrule
-\code{aes\_sbox\_32and\_ad5} & 8 & \textbf{108} & 32 & 73 & 3 & 0 & 5 & 28 & 4 & 112 & 7 & No \\
-\code{aes\_sbox\_33and\_ad4} & 8 & \textbf{109} & 33 & 73 & 3 & 0 & \textbf{4} & 26 & 4 & 112 & 7 & No \\
+\code{aes\_sbox\_32and\_ad5} & 8 & 108 & 32 & 73 & 3 & 0 & 5 & 28 & 4 & 112 & 7 & No \\
+\code{aes\_sbox\_33and\_ad4} & 8 & 109 & 33 & 73 & 3 & 0 & 4 & 26 & 4 & 112 & 7 & No \\
 \code{aes\_sbox\_42and\_ad3} & 8 & \textbf{126} & 42 & 82 & 2 & 0 & \textbf{3} & 21 & 4 & 112 & 7 & No \\
 \midrule
-\code{dillon\_fides\_6bit\_11and\_ad3} & 6 & \textbf{44} & \textbf{11} & 33 & 0 & 0 & 3 & 11 & \textbf{2} & \textbf{24} & 4 & No \\
+\code{dillon\_2010\_6bit\_11and\_ad3} & 6 & \textbf{44} & \textbf{11} & 33 & 0 & 0 & 3 & 11 & \textbf{2} & \textbf{24} & 4 & No \\
+\code{fides\_ches2013\_6bit\_11and\_ad3} & 6 & \textbf{45} & \textbf{11} & 32 & 2 & 0 & 3 & 14 & \textbf{2} & \textbf{24} & 4 & No \\
 \code{dillon\_ea\_best\_6bit\_11and\_ad3} & 6 & \textbf{41} & \textbf{11} & 30 & 0 & 0 & 3 & 11 & \textbf{2} & \textbf{24} & 4 & No \\
-\code{dillon\_fides\_6bit\_ad2} & 6 & \textbf{96} & 32 & 64 & 0 & 0 & \textbf{2} & 16 & \textbf{2} & \textbf{24} & 4 & No \\
-\code{dillon\_ea\_6bit\_ad2} & 6 & \textbf{94} & 32 & 62 & 0 & 0 & \textbf{2} & 16 & \textbf{2} & \textbf{24} & 4 & No \\
+\code{dillon\_2010\_6bit\_ad2} & 6 & 96 & 32 & 64 & 0 & 0 & 2 & 16 & \textbf{2} & \textbf{24} & 4 & No \\
+\code{dillon\_ea\_6bit\_ad2} & 6 & 94 & 32 & 62 & 0 & 0 & 2 & 16 & \textbf{2} & \textbf{24} & 4 & No \\
 \midrule
 \code{sm4\_sbox\_32and\_ad5} & 8 & 113 & 32 & 68 & 12 & 1 & 5 & 23 & 4 & 112 & 7 & No \\
 \code{sm4\_sbox\_33and\_ad4} & 8 & 113 & 33 & 63 & 15 & 2 & 4 & 29 & 4 & 112 & 7 & No \\
@@ -311,41 +347,52 @@ Circuit Artifact (\code{data/*.json}) & $n$ & Tot & AND & XOR & XNR & NOT & AD &
 \end{tabular}
 \end{table}
 
-\section{Pure-Kernel Lean~4.37.0 Verification and Triple-Independent Audit}\label{sec:lean}
+\section{Pure-Kernel Lean~4.37.0 Verification and Bitsliced C99 Benchmarks}\label{sec:lean}
 
-Because S-box circuit records are used directly in hardware synthesis and masked implementations, even a single flipped wire index or off-by-one depth count invalidates a claimed record.
-Rather than trusting ad-hoc evaluation scripts or unverified compiler intrinsics (\code{native\_decide}), we formalized the \emph{entire} verification pipeline inside Lean~4.37.0's pure logical kernel with \textbf{zero Mathlib dependency}, zero \code{sorry}, \code{admit}, \code{axiom}, \code{unsafe}, or \code{implemented\_by}, and zero compiler warnings.
-
-\subsection{Architecture of \code{SboxAES108}}
+The entire verification pipeline is formalized inside Lean~4.37.0's pure logical kernel with \textbf{zero Mathlib dependency}, zero \code{sorry}, \code{admit}, \code{axiom}, \code{native\_decide}, \code{unsafe}, or \code{implemented\_by}, zero \code{maxHeartbeats}/\code{maxRecDepth} overrides, and zero compiler warnings:
 {\emergencystretch=1.5em
 \begin{itemize}
-  \item \textbf{\code{Circuit.lean}:} Defines the combinational basis \code{GateOp} (\code{and}, \code{xor}, \code{xnor}, \code{not}), \code{Circuit}, strict topological DAG well-formedness \code{wf}, exact gate counters, \code{andDepth}, \code{logicDepth}, single-input semantics \code{evalBitVec}, and bit-sliced semantics \code{evalSlice} over $\text{\code{BitVec}}\; 2^n$, linked by the universal soundness theorem \code{evalSlice\ub sound}. To avoid call-by-name WHNF exponential blowup and recursion-depth limits on 126--130-gate circuits, we prove sound two-level 16-way trace certificates (\code{evalBitVec\ub eq\ub of\ub sliceTrace4}, \code{andDepth\ub eq\ub of\ub trace4}, \code{logicDepth\ub eq\ub of\ub trace4}) and 4-step chunked counting lemmas that reduce every circuit proof to $O(m)$ kernel steps.
-  \item \textbf{\code{Standards.lean}:} Defines $\F_{2^8}$ multiplication modulo \code{0x11b} (AES) and \code{0x1f5} (SM4), proves field laws (\code{aesMul\ub aesInv}, \code{aesInv\ub unique}, \code{aesInv\ub mul}), defines \code{aesSbox} and \code{sm4Sbox} directly from algebraic field inversion plus affine maps, and proves kernel equality with FIPS~197 Table~7 and the GB/T~32907 table, alongside \code{fidesDillon}.
-  \item \textbf{\code{SwarVerify.lean} \& \code{CryptoProps.lean}:} Formalizes textbook predicates \code{Bijective}, \code{Involutory}, \code{DiffUniform}, \code{Nonlinearity}, and \code{AlgDegree}. To verify all $255 \times 256 = 65{,}280$ DDT and Walsh--Hadamard entries inside the pure kernel in seconds, we prove a sound 10-bit packed SWAR range-checking framework (\code{swar\ub hi\ub bound\ub sound}, \code{swar\ub lo\ub bound\ub sound}), a Kronecker-product SWAR Walsh verifier, affine-equivalence invariance theorems, and bit-sliced M\"{o}bius ANF soundness (theorem \code{algDegree\ub of\ub mobius}).
-  \item \textbf{\code{Impossibility.lean}:} Formally proves \Cref{thm:gf16-impossible}, \Cref{thm:gf16-6and}, and \Cref{thm:dillon-impossible} purely inside the Lean~4 kernel.
-  \item \textbf{\code{Records/*.lean}, \code{Main.lean}, \code{Audit.lean}:} Certifies all 15 circuits in five top-level master theorems (\code{master\ub aes\ub records}, \code{master\ub dillon\ub apn\ub records}, \code{master\ub sm4\ub records}, \code{master\ub custom\ub masking\ub records}, and \code{master\ub impossibility\ub theorems}). Running \code{\#print axioms} via \code{Audit.lean} confirms strictly standard axioms \code{[propext, Classical.choice, Quot.sound]} on every theorem.
+  \item \textbf{\code{Circuit.lean}:} Defines \code{GateOp}, \code{Circuit}, topological DAG well-formedness \code{wf}, exact gate counters, \code{andDepth}, \code{logicDepth}, single-input semantics \code{evalBitVec}, bit-sliced semantics \code{evalSlice}, universal soundness \code{evalSlice\ub sound}, and $O(m)$ two-level 16-way trace certificates (\code{evalBitVec\ub eq\ub of\ub sliceTrace4}, \code{andDepth\ub eq\ub of\ub trace4}, \code{logicDepth\ub eq\ub of\ub trace4}).
+  \item \textbf{\code{Standards.lean}:} Defines algebraic $\F_{2^8}$ arithmetic (\code{0x11b} for AES, \code{0x1f5} for SM4), proves kernel equality to FIPS~197 Table~7 and GB/T~32907, explicitly defines both \code{dillon2010Table} and \code{fides2013Table}, and proves \code{dillon2010\ub eq\ub fides2013\ub affine}.
+  \item \textbf{\code{SwarVerify.lean} \& \code{CryptoProps.lean}:} Proves \code{Bijective}, \code{Involutory}, \code{DiffUniform}, \code{Nonlinearity}, and \code{AlgDegree} via sound 10-bit SWAR range checks, Kronecker-SWAR Walsh verification, and bit-sliced M\"{o}bius ANF soundness, certifying \code{fides2013\ub is\ub apn}.
+  \item \textbf{\code{Impossibility.lean}:} Proves \Cref{thm:gf16-6and}, the unconditional general-circuit theorem \Cref{thm:gf16-impossible} (\code{gf16\ub 5and\ub ad2\ub impossible\ub general}), and \Cref{thm:dillon-impossible} (\code{dillon\ub gr26\ub 4and\ub impossible}).
+  \item \textbf{\code{Records/*.lean}, \code{Main.lean}, \code{Audit.lean}:} Certifies all 16 circuits (including \code{Records/\allowbreak Fides11And.lean}) in five master theorems; \code{\#print axioms} via \code{Audit.lean} confirms strictly standard axioms \code{[propext, Classical.choice, Quot.sound]} on all 13 audited theorems.
 \end{itemize}}
 
-\subsection{Triple-Independent Zero-Float Verifiers}
-Complementing Lean~4.37.0, three independent zero-float verifiers check all 15 JSON artifacts in \code{data/}:
-\begin{enumerate}
-  \item \code{python/verify\_sboxes.py} (Python~3 stdlib): verifies \code{data/SHA256SUMS.txt}, both scalar and bit-sliced $2^n$ evaluation, exact algebraic AES/SM4/FIDES match, DDT, integer FWHT, M\"{o}bius ANF, and \textbf{bit-for-bit synchronization} between every \code{data/*.json} and its Lean~4 \code{Circuit} definition;
-  \item \code{c99/verify\_sboxes.c}: strict C99 compiled with \code{-std=c99 -O2 -Wall -Wextra -Werror};
-  \item \code{julia/verify\_sboxes.jl}: pure Julia stdlib with \code{SHA}.
-\end{enumerate}
-All four verification chains (Lean~4 kernel, Python, C99, Julia) agree identically on all 15 circuits.
+Complementing Lean~4, three independent zero-float verifiers (\code{python/\allowbreak verify\ub sboxes.py} with bit-for-bit JSON$\leftrightarrow$Lean synchronization, strict C99 \code{c99/\allowbreak verify\ub sboxes.c}, and pure Julia \code{julia/\allowbreak verify\ub sboxes.jl}) plus \code{scripts/\allowbreak verify\ub grassmannian\ub and\ub affine.py} independently verify all 16 JSON artifacts and algebraic claims.
 
-\section{Scholarly Attribution, Caveats, and Open Problems}\label{sec:attribution}
+\subsection{Native 64-Way Bitsliced C99 Throughput}
+To measure practical software performance, \code{c99/\allowbreak bitslice\ub timing.c} (strict C99, \code{-O3 -Wall -Wextra -Werror}) implements native 64-way \code{uint64\_t} bitsliced combinational kernels for six flagship circuits, self-verifies each kernel exhaustively on all $2^n$ inputs, and times $5\times 10^6$ serial dependent 64-way iterations ($3.2\times 10^8$ S-box evaluations per circuit).
+Measured results on an Apple~M5 (\code{arm64}) are reported in \Cref{tab:bench}: notably, \code{AES-126} achieves $5{,}002.58$ M-Sboxes/s ($0.200$~ns/eval), $13.7\%$ faster in serial latency-bound execution than \code{AES-108} due to its shorter logic depth ($\LD=21$ vs.\ $28$), while both 11-AND APN circuits (\code{Dillon-44} and \code{FIDES-45}) exceed $7.3$~G-Sboxes/s.
 
-To ensure strict scholarly clarity, we record both the exact scope of our improvements and the open boundaries we did \emph{not} surpass:
-\begin{enumerate}
-  \item \textbf{Gate Basis vs.\ Standard-Cell Libraries:} Our \code{108}-gate AES record improves Boyar--Peralta's 113-gate benchmark~\cite{BoyarPeralta2012} in the exact 2-input $\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}$ basis used in bitslicing and masking. Richer ASIC standard-cell libraries containing $\mathrm{NAND}/\mathrm{NOR}/\mathrm{MUX}$ gates (e.g., Maximov--Ekdahl~\cite{MaximovEkdahl2019}) operate in a strictly larger basis and are not directly comparable.
-  \item \textbf{AES Multiplicative Complexity \& Logic Depth:} Our AES circuits match (and do not lower) the $32\,\mathrm{AND}$ tower-field floor since~\cite{BoyarPeralta2010}. Likewise, our \code{AES-108} ($\LD=28$) and \code{AES-126} ($\AD=3, \LD=21$) optimize total gates and $\AD$, not total logic depth ($\LD=12$ in SLICE~\cite{SLICE2026}, or $\LD=16$ at $128$ gates in~\cite{BoyarPeralta2012}).
-  \item \textbf{SM4 S-Box:} While our $113$-gate ($\AD=5$, $32\,\mathrm{AND}$) and $113$-gate ($\AD=4$, $33\,\mathrm{AND}$) SM4 circuits improve standard $115$-gate tower adaptations and our $130$-gate $\AD=3$ circuit has $0\,\mathrm{NOT}$ gates, the $\AD=5/4$ SM4 circuits still retain $1$ and $2$ $\mathrm{NOT}$ gates due to SM4's double affine shift \code{0xd3}; we also acknowledge prior tower-field SM4 optimizations by Wei et al.~\cite{WeiSM42019}.
-  \item \textbf{Open Problems:} Determining whether any $8$-bit $\delta=4$ bijection exists with $< 32\,\mathrm{AND}$s (at $\AD \in \{3,4,5\}$), whether an exact FIDES/Dillon circuit achieves $11\,\mathrm{AND}$s at $\LD=10$ (matching SLICE's logic depth), and whether Dillon's $\AD=2$ cost can be reduced below $32\,\mathrm{AND}$s remain compelling open questions.
-\end{enumerate}
+\begin{table}[t]
+\centering
+\caption{Measured 64-way \code{uint64\_t} bitsliced C99 throughput (\code{gcc -std=c99 -O3}, Apple~M5 \code{arm64}, $3.2\times 10^8$ evaluations per circuit).}
+\label{tab:bench}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Circuit & Artifact (\code{data/*.json}) & Tot & AND & AD & LD & ns/eval & M-Sboxes/s \\
+\midrule
+\code{AES-108} & \code{aes\_sbox\_32and\_ad5} & 108 & 32 & 5 & 28 & 0.227 & 4,398.93 \\
+\code{AES-109} & \code{aes\_sbox\_33and\_ad4} & 109 & 33 & 4 & 26 & 0.220 & 4,547.39 \\
+\code{AES-126} & \code{aes\_sbox\_42and\_ad3} & 126 & 42 & 3 & 21 & 0.200 & 5,002.58 \\
+\code{Dillon-44} & \code{dillon\_2010\_6bit\_11and\_ad3} & 44 & 11 & 3 & 11 & 0.137 & 7,308.94 \\
+\code{FIDES-45} & \code{fides\_ches2013\_6bit\_11and\_ad3} & 45 & 11 & 3 & 14 & 0.134 & 7,447.40 \\
+\code{OpenButterfly-41} & \code{dillon\_ea\_best\_6bit\_11and\_ad3} & 41 & 11 & 3 & 11 & 0.129 & 7,741.06 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\begin{thebibliography}{10}
+\section{Open Problems}\label{sec:open}
+
+Three concrete questions remain open for future work:
+(1)~determining whether any unstructured combinational circuit computes Dillon/FIDES in $10\,\mathrm{AND}$s (beyond the Open Butterfly modulo-$Y$ scope of \Cref{thm:dillon-impossible}), or achieves $11\,\mathrm{AND}$s at $\LD=10$;
+(2)~closing the gap between our Lean-verified $126$-gate ($\LD=21$) and SLICE's $136$-gate ($\LD=13$) optimal-$\AD=3$ AES S-box circuits; and
+(3)~extending the same pure-kernel Lean~4 framework to formally certify glitch-extended probing-secure masked gadgets (PINI/HPC) alongside the $28$-AND~\cite{NISTInventory2026} and $106$-gate~\cite{Jain2026} AES benchmarks.
+
+\begin{thebibliography}{14}
 
 \bibitem{BilginFIDES2013}
 B.~Bilgin, A.~Bogdanov, M.~Kne\v{z}evi\'{c}, F.~Mendel, and Q.~Wang,
@@ -357,10 +404,10 @@ B.~Bilgin, L.~De~Meyer, S.~Duval, I.~Levi, and F.-X.~Standaert,
 \emph{Low AND Depth and Efficient Inverses: A Guide on S-boxes for Low-Latency Masking},
 IACR Trans.\ Symmetric Cryptol.\ (ToSC) 2020(1):144--184, 2020.
 
-\bibitem{Biryukov2003}
-A.~Biryukov, C.~De~Canni\`{e}re, A.~Braeken, and B.~Preneel,
-\emph{A Toolbox for Cryptanalysis: Linear and Affine Equivalence Algorithms},
-EUROCRYPT 2003, LNCS~2656, pp.~33--50, Springer, 2003.
+\bibitem{BoyarFindPeralta2019}
+J.~Boyar, M.~G.~Find, and R.~Peralta,
+\emph{Small Low-Depth Circuits for Cryptographic Applications},
+Cryptogr.\ Commun.\ 11(1):109--127, 2019.
 
 \bibitem{BoyarPeralta2010}
 J.~Boyar and R.~Peralta,
@@ -377,25 +424,40 @@ K.~A.~Browning, J.~F.~Dillon, M.~T.~McQuistan, and A.~J.~Wolfe,
 \emph{An APN Permutation in Dimension Six},
 Finite Fields: Theory and Applications, Contemp.\ Math.\ 518, pp.~33--42, AMS, 2010.
 
+\bibitem{Calik2013}
+\c{C}.~\c{C}al{\i}k,
+\emph{Optimization of Linear Layers in Cryptographic S-Boxes (113-Gate AES S-Box Circuit)},
+NIST Circuit Complexity Repository, 2013.
+
 \bibitem{Canright2005}
 D.~Canright,
 \emph{A Very Compact S-Box for AES},
 CHES 2005, LNCS~3659, pp.~441--455, Springer, 2005.
+
+\bibitem{Jain2026}
+S.~Jain,
+\emph{Smaller Gate Counts for the AES S-Box and Inverse S-Box in the AND/XOR/XNOR Model},
+Preprint, 2026.
+
+\bibitem{SLICE2026}
+G.~Kim, S.~Baek, Y.~Jeon, V.~Had\v{z}i\'{c}, and J.~Kim,
+\emph{Bitsliced Segment-Based Search Technique for Low-Depth and Hardware-Efficient S-Box Circuits (SLICE)},
+IACR Trans.\ Cryptographic Hardware and Embedded Systems (TCHES) 2026(3):1152--1176, 2026.
 
 \bibitem{MaximovEkdahl2019}
 A.~Maximov and P.~Ekdahl,
 \emph{New Circuit Minimization Techniques for Smaller and Faster AES SBoxes},
 IACR Trans.\ Cryptographic Hardware and Embedded Systems (TCHES) 2019(4):91--125, 2019.
 
+\bibitem{NISTInventory2026}
+National Institute of Standards and Technology (NIST),
+\emph{Circuit Complexity Inventory: AES S-Box Benchmarks (28-AND and 107-Gate Circuits)},
+NIST Computer Security Resource Center (CSRC), 2026.
+
 \bibitem{PerrinUdovenkoBiryukov2016}
 L.~Perrin, A.~Udovenko, and A.~Biryukov,
 \emph{Cryptanalysis of a Theorem: Decomposing the Only Known Solution to the Big APN Problem},
 CRYPTO 2016, LNCS~9815, pp.~93--122, Springer, 2016.
-
-\bibitem{SLICE2026}
-SLICE Authors,
-\emph{SLICE: Low-Depth and Low-Complexity S-Box Circuit Synthesis},
-IACR Trans.\ Cryptographic Hardware and Embedded Systems (TCHES) 2026.
 
 \bibitem{WeiSM42019}
 Y.~Wei, B.~Sun, L.~Hu, Y.~Wei, J.~Boyar, and R.~Peralta,

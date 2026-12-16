@@ -6,10 +6,10 @@ S-Box World-Record Formal Verification Repository.
 Run: julia --startup-file=no julia/verify_sboxes.jl
 
 Verifies:
-  1. SHA-256 integrity of all 15 flagship JSONs via stdlib SHA.
+  1. SHA-256 integrity of all 16 flagship JSONs via stdlib SHA.
   2. Strict DAG validity, exact gate counts, AND-depth, and logic depth.
   3. Exhaustive 2^n evaluation and exact algebraic match against FIPS 197 AES,
-     GB/T 32907 SM4, and FIDES/Dillon 6-bit APN.
+     GB/T 32907 SM4, exact Dillon (2010), and exact FIDES (CHES 2013).
   4. Exact integer-only cryptographic invariants: bijectivity, involutivity,
      differential uniformity (DDT), nonlinearity (exact integer FWHT), and
      algebraic degree (GF(2) Mobius transform).
@@ -20,7 +20,7 @@ using SHA
 const REPO_ROOT = dirname(dirname(abspath(@__FILE__)))
 const DATA_DIR = joinpath(REPO_ROOT, "data")
 
-const FIDES_DILLON = Int[
+const DILLON_2010 = Int[
      0, 54, 48, 13, 15, 18, 53, 35,
     25, 63, 45, 52,  3, 20, 41, 33,
     59, 36,  2, 34, 10,  8, 57, 37,
@@ -31,13 +31,25 @@ const FIDES_DILLON = Int[
      9,  6, 23, 32, 30, 12, 55, 22
 ]
 
+const FIDES_2013 = Int[
+    54,  0, 48, 13, 15, 18, 35, 53,
+    63, 25, 45, 52,  3, 20, 33, 41,
+     8, 10, 57, 37, 59, 36, 34,  2,
+    26, 50, 58, 24, 60, 19, 14, 42,
+    46, 61,  5, 49, 31, 11, 28,  4,
+    12, 30, 55, 22,  9,  6, 32, 23,
+    27, 39, 21, 17, 16, 29, 62,  1,
+    40, 47, 51, 56,  7, 43, 38, 44
+]
+
 const MANIFEST = [
     ("aes_sbox_32and_ad5.json",            8, 108, 32, 73,  3, 0, 5, 28,  4, 112, 7, false, :AES),
     ("aes_sbox_33and_ad4.json",            8, 109, 33, 73,  3, 0, 4, 26,  4, 112, 7, false, :AES),
     ("aes_sbox_42and_ad3.json",            8, 126, 42, 82,  2, 0, 3, 21,  4, 112, 7, false, :AES),
-    ("dillon_fides_6bit_11and_ad3.json",   6,  44, 11, 33,  0, 0, 3, 11,  2,  24, 4, false, :FIDES),
+    ("dillon_2010_6bit_11and_ad3.json",    6,  44, 11, 33,  0, 0, 3, 11,  2,  24, 4, false, :DILLON2010),
+    ("fides_ches2013_6bit_11and_ad3.json", 6,  45, 11, 32,  2, 0, 3, 14,  2,  24, 4, false, :FIDES2013),
     ("dillon_ea_best_6bit_11and_ad3.json", 6,  41, 11, 30,  0, 0, 3, 11,  2,  24, 4, false, :NONE),
-    ("dillon_fides_6bit_ad2.json",         6,  96, 32, 64,  0, 0, 2, 16,  2,  24, 4, false, :FIDES),
+    ("dillon_2010_6bit_ad2.json",          6,  96, 32, 64,  0, 0, 2, 16,  2,  24, 4, false, :DILLON2010),
     ("dillon_ea_6bit_ad2.json",            6,  94, 32, 62,  0, 0, 2, 16,  2,  24, 4, false, :NONE),
     ("sm4_sbox_32and_ad5.json",            8, 113, 32, 68, 12, 1, 5, 23,  4, 112, 7, false, :SM4),
     ("sm4_sbox_33and_ad4.json",            8, 113, 33, 63, 15, 2, 4, 29,  4, 112, 7, false, :SM4),
@@ -308,8 +320,10 @@ function main()
             @assert tbl == aes_ref
         elseif target == :SM4
             @assert tbl == sm4_ref
-        elseif target == :FIDES
-            @assert tbl == FIDES_DILLON
+        elseif target == :DILLON2010
+            @assert tbl == DILLON_2010
+        elseif target == :FIDES2013
+            @assert tbl == FIDES_2013
         end
 
         @assert length(unique(tbl)) == N
@@ -327,7 +341,7 @@ function main()
                 "  deg=", deg, "  inv=", is_inv ? "YES" : "no")
     end
 
-    println("[PASS] All 15 circuits independently verified in pure Julia stdlib (zero floats).")
+    println("[PASS] All $(length(MANIFEST)) circuits independently verified in pure Julia stdlib (zero floats).")
     flush(stdout)
 end
 

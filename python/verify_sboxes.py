@@ -4,12 +4,13 @@ Independent Zero-Float Verifier 1 (Python 3 stdlib) for the 2026 Cryptographic
 S-Box World-Record Formal Verification Repository.
 
 Checks:
-  1. SHA-256 integrity of all 15 flagship circuit JSONs against data/SHA256SUMS.txt.
+  1. SHA-256 integrity of all 16 flagship circuit JSONs against data/SHA256SUMS.txt.
   2. Strict DAG well-formedness, gate counts (AND/XOR/XNOR/NOT/total), AND-depth,
      and logic depth for every circuit.
   3. Exhaustive 2^n evaluation (both scalar and bit-sliced, cross-checked).
   4. Exact algebraic match against independently computed FIPS 197 AES S-box,
-     GB/T 32907-2016 SM4 S-box, and FIDES/Dillon 6-bit APN permutation.
+     GB/T 32907-2016 SM4 S-box, exact Dillon (2010) 6-bit APN permutation, and
+     exact FIDES (Bilgin et al., CHES 2013) 6-bit APN S-box (plus affine check).
   5. Exact cryptographic invariants using pure integer arithmetic (zero floats):
      bijectivity, involutivity, differential uniformity (DDT), nonlinearity
      (exact integer FWHT), and algebraic degree (GF(2) Mobius transform).
@@ -30,7 +31,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(REPO_ROOT, "data")
 LEAN_REC_DIR = os.path.join(REPO_ROOT, "SboxAES108", "Records")
 
-FIDES_DILLON_TABLE: List[int] = [
+DILLON_2010_TABLE: List[int] = [
      0, 54, 48, 13, 15, 18, 53, 35,
     25, 63, 45, 52,  3, 20, 41, 33,
     59, 36,  2, 34, 10,  8, 57, 37,
@@ -41,24 +42,36 @@ FIDES_DILLON_TABLE: List[int] = [
      9,  6, 23, 32, 30, 12, 55, 22,
 ]
 
+FIDES_2013_TABLE: List[int] = [
+    54,  0, 48, 13, 15, 18, 35, 53,
+    63, 25, 45, 52,  3, 20, 33, 41,
+     8, 10, 57, 37, 59, 36, 34,  2,
+    26, 50, 58, 24, 60, 19, 14, 42,
+    46, 61,  5, 49, 31, 11, 28,  4,
+    12, 30, 55, 22,  9,  6, 32, 23,
+    27, 39, 21, 17, 16, 29, 62,  1,
+    40, 47, 51, 56,  7, 43, 38, 44,
+]
+
 # Manifest: (filename, lean_file, lean_def, n, total, and, xor, xnor, not, ad, ld,
 #            delta, nl, deg, involutory, target)
 MANIFEST: List[Tuple[str, str, str, int, int, int, int, int, int, int, int, int, int, int, bool, Optional[str]]] = [
-    ("aes_sbox_32and_ad5.json",            "Aes108.lean",          "aes108Circuit",         8, 108, 32, 73,  3, 0, 5, 28,  4, 112, 7, False, "AES"),
-    ("aes_sbox_33and_ad4.json",            "Aes109Ad4.lean",       "aes109Ad4Circuit",      8, 109, 33, 73,  3, 0, 4, 26,  4, 112, 7, False, "AES"),
-    ("aes_sbox_42and_ad3.json",            "Aes126Ad3.lean",       "aes126Ad3Circuit",      8, 126, 42, 82,  2, 0, 3, 21,  4, 112, 7, False, "AES"),
-    ("dillon_fides_6bit_11and_ad3.json",   "Dillon11And.lean",     "dillonFides11Circuit",  6,  44, 11, 33,  0, 0, 3, 11,  2,  24, 4, False, "FIDES"),
-    ("dillon_ea_best_6bit_11and_ad3.json", "Dillon11And.lean",     "dillonEa11Circuit",     6,  41, 11, 30,  0, 0, 3, 11,  2,  24, 4, False, None),
-    ("dillon_fides_6bit_ad2.json",         "DillonAd2.lean",       "dillonFidesAd2Circuit", 6,  96, 32, 64,  0, 0, 2, 16,  2,  24, 4, False, "FIDES"),
-    ("dillon_ea_6bit_ad2.json",            "DillonAd2.lean",       "dillonEaAd2Circuit",    6,  94, 32, 62,  0, 0, 2, 16,  2,  24, 4, False, None),
-    ("sm4_sbox_32and_ad5.json",            "Sm4.lean",             "sm4Ad5Circuit",         8, 113, 32, 68, 12, 1, 5, 23,  4, 112, 7, False, "SM4"),
-    ("sm4_sbox_33and_ad4.json",            "Sm4.lean",             "sm4Ad4Circuit",         8, 113, 33, 63, 15, 2, 4, 29,  4, 112, 7, False, "SM4"),
-    ("sm4_sbox_42and_ad3.json",            "Sm4.lean",             "sm4Ad3Circuit",         8, 130, 42, 79,  9, 0, 3, 19,  4, 112, 7, False, "SM4"),
-    ("s2_tower_inv_AD5_32AND.json",        "TowerInvolutory.lean", "towerInvAd5Circuit",    8,  96, 32, 64,  0, 0, 5, 16,  4, 112, 7, True,  None),
-    ("s2_tower_inv_AD4_33AND.json",        "TowerInvolutory.lean", "towerInvAd4Circuit",    8,  98, 33, 65,  0, 0, 4, 14,  4, 112, 7, True,  None),
-    ("s2_tower_inv_AD3_42AND.json",        "TowerInvolutory.lean", "towerInvAd3Circuit",    8, 112, 42, 70,  0, 0, 3, 11,  4, 112, 7, True,  None),
-    ("s2_md2_16and_chi53.json",            "CustomLowAd2.lean",    "customAd2Chi53Circuit", 8,  63, 16, 47,  0, 0, 2, 12, 10,  96, 4, False, None),
-    ("s2_md3_18and_minv6_involutory.json", "CustomLowAd3Inv.lean", "customAd3Minv6Circuit", 8,  72, 18, 54,  0, 0, 3, 21, 10,  96, 6, True,  None),
+    ("aes_sbox_32and_ad5.json",            "Aes108.lean",          "aes108Circuit",           8, 108, 32, 73,  3, 0, 5, 28,  4, 112, 7, False, "AES"),
+    ("aes_sbox_33and_ad4.json",            "Aes109Ad4.lean",       "aes109Ad4Circuit",        8, 109, 33, 73,  3, 0, 4, 26,  4, 112, 7, False, "AES"),
+    ("aes_sbox_42and_ad3.json",            "Aes126Ad3.lean",       "aes126Ad3Circuit",        8, 126, 42, 82,  2, 0, 3, 21,  4, 112, 7, False, "AES"),
+    ("dillon_2010_6bit_11and_ad3.json",    "Dillon11And.lean",     "dillon2010_11Circuit",    6,  44, 11, 33,  0, 0, 3, 11,  2,  24, 4, False, "DILLON2010"),
+    ("fides_ches2013_6bit_11and_ad3.json", "Fides11And.lean",      "fidesChes2013_11Circuit", 6,  45, 11, 32,  2, 0, 3, 14,  2,  24, 4, False, "FIDES2013"),
+    ("dillon_ea_best_6bit_11and_ad3.json", "Dillon11And.lean",     "dillonEa11Circuit",       6,  41, 11, 30,  0, 0, 3, 11,  2,  24, 4, False, None),
+    ("dillon_2010_6bit_ad2.json",          "DillonAd2.lean",       "dillon2010Ad2Circuit",    6,  96, 32, 64,  0, 0, 2, 16,  2,  24, 4, False, "DILLON2010"),
+    ("dillon_ea_6bit_ad2.json",            "DillonAd2.lean",       "dillonEaAd2Circuit",      6,  94, 32, 62,  0, 0, 2, 16,  2,  24, 4, False, None),
+    ("sm4_sbox_32and_ad5.json",            "Sm4.lean",             "sm4Ad5Circuit",           8, 113, 32, 68, 12, 1, 5, 23,  4, 112, 7, False, "SM4"),
+    ("sm4_sbox_33and_ad4.json",            "Sm4.lean",             "sm4Ad4Circuit",           8, 113, 33, 63, 15, 2, 4, 29,  4, 112, 7, False, "SM4"),
+    ("sm4_sbox_42and_ad3.json",            "Sm4.lean",             "sm4Ad3Circuit",           8, 130, 42, 79,  9, 0, 3, 19,  4, 112, 7, False, "SM4"),
+    ("s2_tower_inv_AD5_32AND.json",        "TowerInvolutory.lean", "towerInvAd5Circuit",      8,  96, 32, 64,  0, 0, 5, 16,  4, 112, 7, True,  None),
+    ("s2_tower_inv_AD4_33AND.json",        "TowerInvolutory.lean", "towerInvAd4Circuit",      8,  98, 33, 65,  0, 0, 4, 14,  4, 112, 7, True,  None),
+    ("s2_tower_inv_AD3_42AND.json",        "TowerInvolutory.lean", "towerInvAd3Circuit",      8, 112, 42, 70,  0, 0, 3, 11,  4, 112, 7, True,  None),
+    ("s2_md2_16and_chi53.json",            "CustomLowAd2.lean",    "customAd2Chi53Circuit",   8,  63, 16, 47,  0, 0, 2, 12, 10,  96, 4, False, None),
+    ("s2_md3_18and_minv6_involutory.json", "CustomLowAd3Inv.lean", "customAd3Minv6Circuit",   8,  72, 18, 54,  0, 0, 3, 21, 10,  96, 6, True,  None),
 ]
 
 
@@ -331,7 +344,7 @@ def main() -> int:
 
     aes_ref = compute_fips197_aes()
     sm4_ref = compute_gbt32907_sm4()
-    targets = {"AES": aes_ref, "SM4": sm4_ref, "FIDES": FIDES_DILLON_TABLE}
+    targets = {"AES": aes_ref, "SM4": sm4_ref, "DILLON2010": DILLON_2010_TABLE, "FIDES2013": FIDES_2013_TABLE}
 
     header = f"{'Circuit':<36} {'n':>2} {'Tot':>4} {'AND':>3} {'XOR':>3} {'XNR':>3} {'NOT':>3} {'AD':>2} {'LD':>2} {'δ':>3} {'NL':>3} {'deg':>3} {'Inv':>3} {'Sync':>4}"
     print(header)
@@ -384,7 +397,7 @@ def main() -> int:
         inv_s = "YES" if is_inv else "no"
         print(f"{fname:<36} {n_in:>2} {exp_tot:>4} {exp_and:>3} {exp_xor:>3} {exp_xnor:>3} {exp_not:>3} {exp_ad:>2} {exp_ld:>2} {delta:>3} {nl:>3} {deg:>3} {inv_s:>3} {'OK':>4}")
 
-    print("[PASS] All 15 circuits verified exhaustively (zero floats) AND bit-for-bit synchronized with Lean 4.")
+    print(f"[PASS] All {len(MANIFEST)} circuits verified exhaustively (zero floats) AND bit-for-bit synchronized with Lean 4.")
     return 0
 
 

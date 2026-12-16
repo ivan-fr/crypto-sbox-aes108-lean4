@@ -5,10 +5,10 @@
  * Build: gcc -std=c99 -O2 -Wall -Wextra -Werror -o c99/verify_sboxes c99/verify_sboxes.c
  * Run:   ./c99/verify_sboxes
  *
- * Independently parses all 15 circuit JSON files in data/, validates DAG structure,
+ * Independently parses all 16 circuit JSON files in data/, validates DAG structure,
  * gate counts, AND-depth, logic depth, exhaustive 2^n evaluation, exact match
- * against FIPS 197 AES / GB/T 32907 SM4 / FIDES-Dillon, bijectivity,
- * involutivity, differential uniformity (DDT), nonlinearity (exact integer
+ * against FIPS 197 AES / GB/T 32907 SM4 / exact Dillon (2010) / exact FIDES (CHES 2013),
+ * bijectivity, involutivity, differential uniformity (DDT), nonlinearity (exact integer
  * FWHT), and algebraic degree (GF(2) Mobius transform).
  */
 
@@ -46,10 +46,11 @@ typedef struct {
 } Circuit;
 
 typedef enum {
-    TGT_NONE  = 0,
-    TGT_AES   = 1,
-    TGT_SM4   = 2,
-    TGT_FIDES = 3
+    TGT_NONE       = 0,
+    TGT_AES        = 1,
+    TGT_SM4        = 2,
+    TGT_DILLON2010 = 3,
+    TGT_FIDES2013  = 4
 } TargetKind;
 
 typedef struct {
@@ -61,7 +62,7 @@ typedef struct {
     TargetKind target;
 } Spec;
 
-static const uint8_t FIDES_DILLON[64] = {
+static const uint8_t DILLON_2010[64] = {
      0, 54, 48, 13, 15, 18, 53, 35,
     25, 63, 45, 52,  3, 20, 41, 33,
     59, 36,  2, 34, 10,  8, 57, 37,
@@ -72,13 +73,25 @@ static const uint8_t FIDES_DILLON[64] = {
      9,  6, 23, 32, 30, 12, 55, 22
 };
 
-static const Spec MANIFEST[15] = {
+static const uint8_t FIDES_2013[64] = {
+    54,  0, 48, 13, 15, 18, 35, 53,
+    63, 25, 45, 52,  3, 20, 33, 41,
+     8, 10, 57, 37, 59, 36, 34,  2,
+    26, 50, 58, 24, 60, 19, 14, 42,
+    46, 61,  5, 49, 31, 11, 28,  4,
+    12, 30, 55, 22,  9,  6, 32, 23,
+    27, 39, 21, 17, 16, 29, 62,  1,
+    40, 47, 51, 56,  7, 43, 38, 44
+};
+
+static const Spec MANIFEST[16] = {
     {"aes_sbox_32and_ad5.json",            8, 108, 32, 73,  3, 0, 5, 28,  4, 112, 7, 0, TGT_AES},
     {"aes_sbox_33and_ad4.json",            8, 109, 33, 73,  3, 0, 4, 26,  4, 112, 7, 0, TGT_AES},
     {"aes_sbox_42and_ad3.json",            8, 126, 42, 82,  2, 0, 3, 21,  4, 112, 7, 0, TGT_AES},
-    {"dillon_fides_6bit_11and_ad3.json",   6,  44, 11, 33,  0, 0, 3, 11,  2,  24, 4, 0, TGT_FIDES},
+    {"dillon_2010_6bit_11and_ad3.json",    6,  44, 11, 33,  0, 0, 3, 11,  2,  24, 4, 0, TGT_DILLON2010},
+    {"fides_ches2013_6bit_11and_ad3.json", 6,  45, 11, 32,  2, 0, 3, 14,  2,  24, 4, 0, TGT_FIDES2013},
     {"dillon_ea_best_6bit_11and_ad3.json", 6,  41, 11, 30,  0, 0, 3, 11,  2,  24, 4, 0, TGT_NONE},
-    {"dillon_fides_6bit_ad2.json",         6,  96, 32, 64,  0, 0, 2, 16,  2,  24, 4, 0, TGT_FIDES},
+    {"dillon_2010_6bit_ad2.json",          6,  96, 32, 64,  0, 0, 2, 16,  2,  24, 4, 0, TGT_DILLON2010},
     {"dillon_ea_6bit_ad2.json",            6,  94, 32, 62,  0, 0, 2, 16,  2,  24, 4, 0, TGT_NONE},
     {"sm4_sbox_32and_ad5.json",            8, 113, 32, 68, 12, 1, 5, 23,  4, 112, 7, 0, TGT_SM4},
     {"sm4_sbox_33and_ad4.json",            8, 113, 33, 63, 15, 2, 4, 29,  4, 112, 7, 0, TGT_SM4},
@@ -362,8 +375,12 @@ static int verify_one(const Spec *sp, const uint8_t aes[256], const uint8_t sm4[
         fprintf(stderr, "[FAIL] SM4 table mismatch: %s\n", sp->filename);
         return 0;
     }
-    if (sp->target == TGT_FIDES && memcmp(tbl, FIDES_DILLON, 64) != 0) {
-        fprintf(stderr, "[FAIL] FIDES/Dillon table mismatch: %s\n", sp->filename);
+    if (sp->target == TGT_DILLON2010 && memcmp(tbl, DILLON_2010, 64) != 0) {
+        fprintf(stderr, "[FAIL] Dillon (2010) table mismatch: %s\n", sp->filename);
+        return 0;
+    }
+    if (sp->target == TGT_FIDES2013 && memcmp(tbl, FIDES_2013, 64) != 0) {
+        fprintf(stderr, "[FAIL] FIDES (CHES 2013) table mismatch: %s\n", sp->filename);
         return 0;
     }
 
@@ -468,9 +485,9 @@ int main(void) {
            "Circuit", "n", "Tot", "AND", "XOR", "XNR", "NOT", "AD", "LD", "dlt", "NL", "deg", "Inv");
     printf("-------------------------------------------------------------------------------\n");
 
-    for (int i = 0; i < 15; i++) {
+    for (int i = 0; i < 16; i++) {
         if (!verify_one(&MANIFEST[i], aes, sm4)) return 1;
     }
-    printf("[PASS] All 15 circuits independently verified in strict C99 (zero floats).\n");
+    printf("[PASS] All 16 circuits independently verified in strict C99 (zero floats).\n");
     return 0;
 }

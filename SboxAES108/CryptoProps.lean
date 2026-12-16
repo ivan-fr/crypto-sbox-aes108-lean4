@@ -1799,7 +1799,7 @@ def packTable6 (f : BitVec 6 → BitVec 6) (lo : Nat) : Nat → Nat
   | 0     => (f (BitVec.ofNat 6 lo)).toNat <<< (8 * lo)
   | k + 1 => packTable6 f lo k ||| packTable6 f (lo + 2 ^ k) k
 
-def fidesDillonInvTable : Array (BitVec 6) := #[
+def dillon2010InvArray : Array (BitVec 6) := #[
    0#6, 38#6, 18#6, 12#6, 50#6, 54#6, 57#6, 44#6,
   21#6, 56#6, 20#6, 49#6, 61#6,  3#6, 27#6,  4#6,
   36#6, 35#6,  5#6, 25#6, 13#6, 34#6, 63#6, 58#6,
@@ -1810,23 +1810,62 @@ def fidesDillonInvTable : Array (BitVec 6) := #[
   43#6, 22#6, 30#6, 16#6, 24#6, 52#6, 39#6,  9#6
 ]
 
-def fidesDillonInv (x : BitVec 6) : BitVec 6 :=
-  fidesDillonInvTable.getD x.toNat 0#6
+def dillon2010Inv (x : BitVec 6) : BitVec 6 :=
+  dillon2010InvArray.getD x.toNat 0#6
 
-theorem fidesDillon_bijective : Bijective fidesDillon :=
-  bijective_of_inv fidesDillon fidesDillonInv
-    (fun x => beq_iff_eq.mp (allBV_sound 6 (fun v => fidesDillonInv (fidesDillon v) == v) rfl x))
-    (fun y => beq_iff_eq.mp (allBV_sound 6 (fun v => fidesDillon (fidesDillonInv v) == v) rfl y))
+theorem dillon2010_bijective : Bijective dillon2010Table :=
+  bijective_of_inv dillon2010Table dillon2010Inv
+    (fun x => beq_iff_eq.mp (allBV_sound 6 (fun v => dillon2010Inv (dillon2010Table v) == v) rfl x))
+    (fun y => beq_iff_eq.mp (allBV_sound 6 (fun v => dillon2010Table (dillon2010Inv v) == v) rfl y))
 
-def fidesDillonPacked : Nat := packTable6 fidesDillon 0 6
+def dillon2010Packed : Nat := packTable6 dillon2010Table 0 6
 
-theorem fidesDillon_diffUniform_2 : DiffUniform fidesDillon 2 :=
-  diffUniform_of_ddtPack6 fidesDillon fidesDillonPacked 2 (by decide) rfl rfl 1#6 54#6 (by decide) rfl
+theorem dillon2010_diffUniform_2 : DiffUniform dillon2010Table 2 :=
+  diffUniform_of_ddtPack6 dillon2010Table dillon2010Packed 2 (by decide) rfl rfl 1#6 54#6 (by decide) rfl
 
-theorem fidesDillon_nonlinearity_24 : Nonlinearity fidesDillon 24 :=
-  nonlinearity_of_walsh6 fidesDillon fidesDillonSlices rfl 24 (by decide) rfl 1#6 1#6 (by decide) rfl
+theorem dillon2010_nonlinearity_24 : Nonlinearity dillon2010Table 24 :=
+  nonlinearity_of_walsh6 dillon2010Table dillon2010Slices rfl 24 (by decide) rfl 1#6 1#6 (by decide) rfl
 
-theorem fidesDillon_algDegree_4 : AlgDegree fidesDillon 4 :=
-  algDegree_of_mobius 6 fidesDillon fidesDillonSlices rfl 4 rfl 0 (by decide) 23#6 rfl rfl
+theorem dillon2010_algDegree_4 : AlgDegree dillon2010Table 4 :=
+  algDegree_of_mobius 6 dillon2010Table dillon2010Slices rfl 4 rfl 0 (by decide) 23#6 rfl rfl
+
+def fides2013InvArray : Array (BitVec 6) := #[
+   1#6, 55#6, 23#6, 12#6, 39#6, 34#6, 45#6, 60#6,
+  16#6, 44#6, 17#6, 37#6, 40#6,  3#6, 30#6,  4#6,
+  52#6, 51#6,  5#6, 29#6, 13#6, 50#6, 43#6, 47#6,
+  27#6,  9#6, 24#6, 48#6, 38#6, 53#6, 41#6, 36#6,
+  46#6, 14#6, 22#6,  6#6, 21#6, 19#6, 62#6, 49#6,
+  56#6, 15#6, 31#6, 61#6, 63#6, 10#6, 32#6, 57#6,
+   2#6, 35#6, 25#6, 58#6, 11#6,  7#6,  0#6, 42#6,
+  59#6, 18#6, 26#6, 20#6, 28#6, 33#6, 54#6,  8#6
+]
+
+def fides2013Inv (x : BitVec 6) : BitVec 6 :=
+  fides2013InvArray.getD x.toNat 0#6
+
+theorem fides2013_bijective : Bijective fides2013Table :=
+  bijective_of_inv fides2013Table fides2013Inv
+    (fun x => beq_iff_eq.mp (allBV_sound 6 (fun v => fides2013Inv (fides2013Table v) == v) rfl x))
+    (fun y => beq_iff_eq.mp (allBV_sound 6 (fun v => fides2013Table (fides2013Inv v) == v) rfl y))
+
+def fides2013Packed : Nat := packTable6 fides2013Table 0 6
+
+theorem fides2013_diffUniform_2 : DiffUniform fides2013Table 2 :=
+  diffUniform_of_ddtPack6 fides2013Table fides2013Packed 2 (by decide) rfl rfl 1#6 54#6 (by decide) rfl
+
+theorem fides2013_nonlinearity_24 : Nonlinearity fides2013Table 24 :=
+  nonlinearity_of_walsh6 fides2013Table fides2013Slices rfl 24 (by decide) rfl 6#6 1#6 (by decide) rfl
+
+theorem fides2013_algDegree_4 : AlgDegree fides2013Table 4 :=
+  algDegree_of_mobius 6 fides2013Table fides2013Slices rfl 4 rfl 0 (by decide) 23#6 rfl rfl
+
+/-- **Pure-Kernel Certification of Exact FIDES (Bilgin et al., CHES 2013) 6-Bit APN S-Box**:
+    `Bijective`, `DiffUniform 2` (APN), `Nonlinearity 24`, and `AlgDegree 4`. -/
+theorem fides2013_is_apn :
+    Bijective fides2013Table ∧
+    DiffUniform fides2013Table 2 ∧
+    Nonlinearity fides2013Table 24 ∧
+    AlgDegree fides2013Table 4 :=
+  ⟨fides2013_bijective, fides2013_diffUniform_2, fides2013_nonlinearity_24, fides2013_algDegree_4⟩
 
 end SboxAES108

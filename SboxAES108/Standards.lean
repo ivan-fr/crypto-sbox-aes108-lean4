@@ -15,7 +15,9 @@ Defines:
 3. **GB/T 32907-2016 SM4 S-box** (`sm4Sbox`) defined algebraically from
    $\mathbb{F}_{2^8}$ inversion mod `0x1f5` + double affine map (`0xd3`), proved
    bit-for-bit equal to GB/T 32907 AND explicitly affine-equivalent to `aesInv`.
-4. **FIDES / Dillon 6-bit APN permutation** (`fidesDillon : BitVec 6 → BitVec 6`).
+4. **Exact Dillon (2010) 6-bit APN permutation** (`dillon2010Table : BitVec 6 → BitVec 6`)
+   and **exact FIDES (Bilgin et al., CHES 2013) 6-bit APN S-box** (`fides2013Table : BitVec 6 → BitVec 6`),
+   certified affine-equivalent via `dillon2010_eq_fides2013_affine` (`S_Dillon2010(x) = S_FIDES2013(1 ⊕ M x)`).
 -/
 
 namespace SboxAES108
@@ -543,9 +545,10 @@ theorem sm4Sbox_affine_equiv_aesInv (x : BitVec 8) :
     rfl
   exact beq_iff_eq.mp (allBV_sound 8 _ h x)
 
-/-! ### Standard 3: FIDES / Dillon 6-Bit APN Permutation -/
+/-! ### Standard 3: Exact Dillon (2010) & Exact FIDES (CHES 2013) 6-Bit APN Permutations -/
 
-def fidesDillonTable : Array (BitVec 6) := #[
+/-- Exact Dillon (Browning et al., 2010) 6-bit APN permutation table (`0 ↦ 0`). -/
+def dillon2010Array : Array (BitVec 6) := #[
    0#6, 54#6, 48#6, 13#6, 15#6, 18#6, 53#6, 35#6,
   25#6, 63#6, 45#6, 52#6,  3#6, 20#6, 41#6, 33#6,
   59#6, 36#6,  2#6, 34#6, 10#6,  8#6, 57#6, 37#6,
@@ -556,14 +559,80 @@ def fidesDillonTable : Array (BitVec 6) := #[
    9#6,  6#6, 23#6, 32#6, 30#6, 12#6, 55#6, 22#6
 ]
 
-/-- **FIDES / Dillon 6-bit APN permutation** (`δ = 2, NL = 24, deg = 4`). -/
-def fidesDillon (x : BitVec 6) : BitVec 6 :=
-  fidesDillonTable.getD x.toNat 0#6
+/-- **Exact Dillon (2010) 6-bit APN permutation** (`δ = 2, NL = 24, deg = 4`). -/
+def dillon2010Table (x : BitVec 6) : BitVec 6 :=
+  dillon2010Array.getD x.toNat 0#6
+
+/-- Exact FIDES (Bilgin et al., CHES 2013) 6-bit APN S-box table (`0 ↦ 54`). -/
+def fides2013Array : Array (BitVec 6) := #[
+  54#6,  0#6, 48#6, 13#6, 15#6, 18#6, 35#6, 53#6,
+  63#6, 25#6, 45#6, 52#6,  3#6, 20#6, 33#6, 41#6,
+   8#6, 10#6, 57#6, 37#6, 59#6, 36#6, 34#6,  2#6,
+  26#6, 50#6, 58#6, 24#6, 60#6, 19#6, 14#6, 42#6,
+  46#6, 61#6,  5#6, 49#6, 31#6, 11#6, 28#6,  4#6,
+  12#6, 30#6, 55#6, 22#6,  9#6,  6#6, 32#6, 23#6,
+  27#6, 39#6, 21#6, 17#6, 16#6, 29#6, 62#6,  1#6,
+  40#6, 47#6, 51#6, 56#6,  7#6, 43#6, 38#6, 44#6
+]
+
+/-- **Exact FIDES (Bilgin et al., CHES 2013) 6-bit APN S-box** (`δ = 2, NL = 24, deg = 4`). -/
+def fides2013Table (x : BitVec 6) : BitVec 6 :=
+  fides2013Array.getD x.toNat 0#6
+
+/-- Linear map `M` on `BitVec 6` with LSB-first columns `(1, 3, 5, 8, 21, 48)`. -/
+def fidesLinM (x : BitVec 6) : BitVec 6 :=
+  (if x.getLsbD 0 then  1#6 else 0#6) ^^^
+  (if x.getLsbD 1 then  3#6 else 0#6) ^^^
+  (if x.getLsbD 2 then  5#6 else 0#6) ^^^
+  (if x.getLsbD 3 then  8#6 else 0#6) ^^^
+  (if x.getLsbD 4 then 21#6 else 0#6) ^^^
+  (if x.getLsbD 5 then 48#6 else 0#6)
+
+/-- Inverse linear map `M⁻¹` on `BitVec 6` with LSB-first columns `(1, 3, 5, 8, 20, 52)`. -/
+def fidesLinMInv (y : BitVec 6) : BitVec 6 :=
+  (if y.getLsbD 0 then  1#6 else 0#6) ^^^
+  (if y.getLsbD 1 then  3#6 else 0#6) ^^^
+  (if y.getLsbD 2 then  5#6 else 0#6) ^^^
+  (if y.getLsbD 3 then  8#6 else 0#6) ^^^
+  (if y.getLsbD 4 then 20#6 else 0#6) ^^^
+  (if y.getLsbD 5 then 52#6 else 0#6)
+
+/-- Exact input affine map `A(x) = 1 ⊕ M x` relating Dillon (2010) to FIDES (CHES 2013). -/
+def fidesAffineA (x : BitVec 6) : BitVec 6 :=
+  1#6 ^^^ fidesLinM x
+
+/-- Exact inverse input affine map `A⁻¹(y) = M⁻¹ (y ⊕ 1)`. -/
+def fidesAffineAInv (y : BitVec 6) : BitVec 6 :=
+  fidesLinMInv (y ^^^ 1#6)
+
+theorem fidesAffineA_left_inv (x : BitVec 6) : fidesAffineAInv (fidesAffineA x) = x := by
+  have h : allBV 6 (fun v => fidesAffineAInv (fidesAffineA v) == v) = true := rfl
+  exact beq_iff_eq.mp (allBV_sound 6 _ h x)
+
+theorem fidesAffineA_right_inv (y : BitVec 6) : fidesAffineA (fidesAffineAInv y) = y := by
+  have h : allBV 6 (fun v => fidesAffineA (fidesAffineAInv v) == v) = true := rfl
+  exact beq_iff_eq.mp (allBV_sound 6 _ h y)
+
+/-- **Pure-Kernel Dillon (2010) ↔ FIDES (CHES 2013) Affine Equivalence Theorem**:
+    `S_Dillon2010(x) = S_FIDES2013(1 ⊕ M x)` for all 64 inputs `x : BitVec 6`. -/
+theorem dillon2010_eq_fides2013_affine :
+    ∀ x : BitVec 6, dillon2010Table x = fides2013Table (fidesAffineA x) := by
+  have h : allBV 6 (fun v => dillon2010Table v == fides2013Table (fidesAffineA v)) = true := rfl
+  intro x
+  exact beq_iff_eq.mp (allBV_sound 6 _ h x)
+
+theorem fides2013_eq_dillon2010_affine :
+    ∀ y : BitVec 6, fides2013Table y = dillon2010Table (fidesAffineAInv y) := by
+  intro y
+  have h := dillon2010_eq_fides2013_affine (fidesAffineAInv y)
+  rw [fidesAffineA_right_inv] at h
+  exact h.symm
 
 /-! ### Pre-evaluated Bit-Slices for Standard S-Boxes -/
 
 def aesSboxSlices : List (BitVec 256) := Circuit.funcToSlices 8 aesSbox
 def sm4SboxSlices : List (BitVec 256) := Circuit.funcToSlices 8 sm4Sbox
-def fidesDillonSlices : List (BitVec 64) := Circuit.funcToSlices 6 fidesDillon
+def dillon2010Slices : List (BitVec 64) := Circuit.funcToSlices 6 dillon2010Table
+def fides2013Slices : List (BitVec 64) := Circuit.funcToSlices 6 fides2013Table
 
 end SboxAES108

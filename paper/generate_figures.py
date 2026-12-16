@@ -2,15 +2,15 @@
 """
 Generate the 3 quantitative publication-grade vector PDF figures for
 paper/AES108_Dillon11_Sbox_Lean4.tex directly from exact algebraic
-computations and the 15 verified circuits in data/*.json.
+computations and the 16 verified circuits in data/*.json.
 
 Figures produced:
-  1. paper/fig_aes_pareto.pdf        -- AES S-box {AND,XOR,XNOR} Pareto frontier
+  1. paper/fig_aes_pareto.pdf        -- Complete 2026 AES S-box {AND,XOR,XNOR} landscape
                                         & exact 16,320 Homothety-Tower linear weight spectrum
-  2. paper/fig_dillon_apn.pdf        -- 6-bit APN (FIDES/Dillon) MC & depth frontier
-                                        & exact Grassmannian Gr(2,6)/Y hit-count spectrum
+  2. paper/fig_dillon_apn.pdf        -- 6-bit APN (Dillon 2010 / FIDES CHES 2013) MC & depth
+                                        frontier & exact Grassmannian Gr(2,6)/Y spectrum
   3. paper/fig_sbox_gate_profiles.pdf -- Exact per-layer AND-depth & gate-type profiles
-                                        parsed directly from data/*.json
+                                        parsed directly from all 16 circuits in data/*.json
 """
 
 from __future__ import annotations
@@ -234,70 +234,78 @@ def make_fig1():
     all_costs, c1_costs, _ = compute_homothety_tower_spectrum()
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.35), dpi=300)
 
-    # --- Panel (a): AES S-Box {AND, XOR, XNOR} Pareto Frontier ---
-    # Literature baselines (exact published {AND, XOR, XNOR} / {AND, XOR, XNOR, NOT} benchmarks)
-    lit_ad   = [5,   4]
-    lit_tot  = [113, 128]
-    lit_lbls = ["Boyar–Peralta (2012)\n113 gates (32 AND, AD=5)",
-                "Boyar–Peralta (2012)\n128 gates (34 AND, AD=4)"]
+    # --- Panel (a): Complete Honest 2026 AES S-Box {AND, XOR, XNOR} Landscape ---
+    # Classical baselines (BP10, Calik13, BP12, BFP19)
+    ax1.scatter([6, 6, 4, 4], [115, 113, 128, 125], s=62, marker="s", color="#7F8C8D",
+                edgecolor="white", linewidth=0.9, zorder=3,
+                label="Classical (BP10, Çalık13, BP12, BFP19)")
 
-    # Our formally verified Lean 4.37.0 records
+    # 2026 literature benchmarks (SLICE TCHES 2026, NIST Inventory 2026, Jain 2026)
+    ax1.scatter([3, 3], [136, 149], s=78, marker="^", color="#C0392B",
+                edgecolor="white", linewidth=1.0, zorder=4,
+                label="SLICE (TCHES 2026): AD=3 (LD=13, 12)")
+    ax1.scatter([5, 4, 4], [128, 107, 106], s=74, marker="D", color="#D35400",
+                edgecolor="white", linewidth=1.0, zorder=4,
+                label="2026 SOTA (NIST Inv. 128/107, Jain 106)")
+
+    # Our formally verified Lean 4.37.0 Homothety-Tower circuits
     our_ad   = [5,   4,   3]
     our_tot  = [108, 109, 126]
-    our_ands = [32,  33,  42]
-    our_lds  = [28,  26,  21]
-
-    # Plot Pareto frontier step/line for our records
     ax1.plot(our_ad, our_tot, color="#0B5394", linewidth=2.0, linestyle="-", zorder=2,
-             label="This work (Lean 4.37.0 verified)")
-    ax1.scatter(our_ad, our_tot, s=85, color="#0B5394", edgecolor="white", linewidth=1.2, zorder=4)
+             label="This work (Lean 4.37.0, 0 NOT)")
+    ax1.scatter(our_ad, our_tot, s=88, color="#0B5394", edgecolor="white", linewidth=1.2, zorder=5)
 
-    # Plot published BP 2012 points
-    ax1.scatter(lit_ad, lit_tot, s=80, marker="s", color="#C0392B", edgecolor="white",
-                linewidth=1.1, zorder=4, label="Boyar–Peralta (2012) SOTA")
+    # Highlight the undisputed -10 gate improvement at optimal AD=3 over SLICE (TCHES 2026)
+    ax1.annotate("", xy=(3.0, 127.1), xytext=(3.0, 134.9),
+                 arrowprops=dict(arrowstyle="->", color="#1E8449", lw=1.7))
+    ax1.text(3.09, 131.0, "$-10$ gates\n($-7.4\\%$)", color="#1E8449", fontsize=8.0,
+             fontweight="bold", ha="left", va="center")
 
-    # Improvement arrows
-    ax1.annotate("", xy=(5, 108.6), xytext=(5, 112.4),
-                 arrowprops=dict(arrowstyle="->", color="#1E8449", lw=1.6))
-    ax1.text(4.90, 110.5, "$-5$", color="#1E8449", fontsize=9.0, fontweight="bold", ha="right", va="center")
-
-    ax1.annotate("", xy=(4, 109.7), xytext=(4, 127.3),
-                 arrowprops=dict(arrowstyle="->", color="#1E8449", lw=1.6))
-    ax1.text(3.92, 118.8, "$-19$ gates\n($-1$ AND)", color="#1E8449", fontsize=8.3,
-             fontweight="bold", ha="right", va="center")
-
-    # Labels for points (zero overlap)
-    ax1.annotate("BP (2012): 113\n(32 AND)", xy=(5, 113), xytext=(4.58, 118.2),
-                 fontsize=8.2, color="#922B21", ha="center",
-                 arrowprops=dict(arrowstyle="-", color="#C0392B", lw=0.8, alpha=0.75))
-    ax1.annotate("BP (2012): 128\n(34 AND)", xy=(4, 128), xytext=(4.42, 129.8),
-                 fontsize=8.2, color="#922B21", ha="left", va="center",
-                 arrowprops=dict(arrowstyle="-", color="#C0392B", lw=0.8, alpha=0.75))
-
-    ax1.annotate("AES-108 (32 AND)\n0 NOT, LD=28", xy=(5, 108), xytext=(4.74, 102.2),
-                 fontsize=8.2, fontweight="bold", color="#0B5394", ha="center",
+    # Clean, non-overlapping annotations
+    ax1.annotate("SLICE '26: 149\n(LD=12)", xy=(3, 149), xytext=(3.18, 147.8),
+                 fontsize=7.5, color="#922B21", va="center",
+                 arrowprops=dict(arrowstyle="-", color="#C0392B", lw=0.75, alpha=0.8))
+    ax1.annotate("SLICE '26: 136 (LD=13)", xy=(3, 136), xytext=(3.28, 139.2),
+                 fontsize=7.5, color="#922B21", va="center",
+                 arrowprops=dict(arrowstyle="-", color="#C0392B", lw=0.75, alpha=0.8))
+    ax1.annotate("AES-126 (42 AND)\nAD=3, LD=21", xy=(3, 126), xytext=(3.04, 102.5),
+                 fontsize=7.7, fontweight="bold", color="#0B5394", ha="left", va="center",
                  arrowprops=dict(arrowstyle="-", color="#0B5394", lw=0.8))
-    ax1.annotate("AES-109 (33 AND)\n0 NOT, LD=26", xy=(4, 109), xytext=(3.82, 104.2),
-                 fontsize=8.2, fontweight="bold", color="#0B5394", ha="center",
+
+    ax1.annotate("BP12: 128 / BFP19: 125", xy=(4, 126.5), xytext=(4.26, 132.5),
+                 fontsize=7.5, color="#566573", va="center",
+                 arrowprops=dict(arrowstyle="-", color="#7F8C8D", lw=0.75))
+    ax1.annotate("NIST '26: 128\n(28 AND)", xy=(5, 128), xytext=(5.24, 125.0),
+                 fontsize=7.5, color="#A04000", ha="left", va="center",
+                 arrowprops=dict(arrowstyle="-", color="#D35400", lw=0.75))
+    ax1.annotate("BP10: 115\nÇalık '13: 113", xy=(6, 114), xytext=(5.55, 119.8),
+                 fontsize=7.5, color="#566573", ha="center", va="center",
+                 arrowprops=dict(arrowstyle="-", color="#7F8C8D", lw=0.75))
+
+    ax1.annotate("AES-109 (33 AND)", xy=(4, 109), xytext=(4.18, 113.8),
+                 fontsize=7.8, fontweight="bold", color="#0B5394", ha="left", va="center",
                  arrowprops=dict(arrowstyle="-", color="#0B5394", lw=0.8))
-    ax1.annotate("AES-126 (42 AND)\nOptimal AD=3, 0 NOT", xy=(3, 126), xytext=(3.14, 129.6),
-                 fontsize=8.2, fontweight="bold", color="#0B5394", ha="left", va="center",
+    ax1.annotate("NIST '26: 107\nJain '26: 106", xy=(4, 106.5), xytext=(4.22, 100.8),
+                 fontsize=7.6, color="#A04000", ha="left", va="center",
+                 arrowprops=dict(arrowstyle="-", color="#D35400", lw=0.75))
+    ax1.annotate("AES-108 (32 AND)", xy=(5, 108), xytext=(5.24, 106.2),
+                 fontsize=7.8, fontweight="bold", color="#0B5394", ha="left", va="center",
                  arrowprops=dict(arrowstyle="-", color="#0B5394", lw=0.8))
 
     # Shaded theoretical lower-bound wall AD < 3 (since deg(AES) = 7 => AD >= ceil(log2 7) = 3)
-    ax1.axvspan(2.6, 3.0, color="#ECECEC", alpha=0.8, zorder=0)
+    ax1.axvspan(2.55, 3.0, color="#ECECEC", alpha=0.85, zorder=0)
     ax1.axvline(3.0, color="#666666", linestyle="--", linewidth=1.0, zorder=1)
-    ax1.text(2.80, 117.0, "Infeasible\n$\\mathrm{AD} < \\lceil\\log_2 7\\rceil$",
-             rotation=90, va="center", ha="center", fontsize=8.0, color="#555555")
+    ax1.text(2.77, 128.0, "Infeasible\n$\\mathrm{AD} < \\lceil\\log_2 7\\rceil$",
+             rotation=90, va="center", ha="center", fontsize=7.8, color="#555555")
 
-    ax1.set_xlim(2.6, 5.3)
-    ax1.set_ylim(96.5, 134.0)
-    ax1.set_xticks([3, 4, 5])
+    ax1.set_xlim(2.55, 6.28)
+    ax1.set_ylim(95.0, 158.0)
+    ax1.set_xticks([3, 4, 5, 6])
     ax1.set_xlabel("Multiplicative Depth (AND-Depth)")
     ax1.set_ylabel("Total Gates in $\\{\\mathrm{AND}, \\mathrm{XOR}, \\mathrm{XNOR}\\}$")
-    ax1.set_title("(a) AES S-Box (FIPS 197) Pareto Frontier")
+    ax1.set_title("(a) 2026 AES S-Box (FIPS 197) Gate-Count Landscape")
     ax1.grid(True, linestyle=":", alpha=0.45)
-    ax1.legend(loc="lower left", frameon=True, framealpha=0.96, fontsize=8.0)
+    ax1.legend(loc="upper right", frameon=True, framealpha=0.95, fontsize=7.1)
 
     # --- Panel (b): Exact Homothety-Tower Linear-Layer Cost Distribution (16,320 triples) ---
     bins = np.arange(min(all_costs) - 0.5, max(all_costs) + 1.5, 1.0)
@@ -419,55 +427,43 @@ def make_fig2():
     spectra = compute_grassmannian_spectrum()
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.35), dpi=300)
 
-    # --- Panel (a): 6-bit APN (FIDES / Dillon) Frontier (Total Gates vs AND Count) ---
-    # Points: (ANDs, Total Gates, AD, label, color, marker)
-    pts_our_ad3 = [
-        (11, 44, "Exact FIDES/Dillon\n11 AND, 44 gates (AD=3)"),
-        (11, 41, "Dillon EA-class\n11 AND, 41 gates (AD=3)"),
-    ]
-    pts_our_ad2 = [
-        (32, 96, "Exact FIDES/Dillon\n32 AND, 96 gates (AD=2)"),
-        (32, 94, "Dillon EA $H_{2,1}$\n32 AND, 94 gates (AD=2)"),
-    ]
+    # --- Panel (a): 6-bit APN (Dillon 2010 / FIDES CHES 2013) Frontier (Total Gates vs AND Count) ---
+    ax1.scatter([12, 20], [51, 69], s=85, marker="s", color="#C0392B", edgecolor="white", linewidth=1.1,
+                zorder=4, label="SLICE (TCHES 2026): AD=3 (51) & AD=2 (69)")
+    ax1.scatter([11, 11, 11], [45, 44, 41], s=92, marker="o", color="#0B5394", edgecolor="white", linewidth=1.2,
+                zorder=5, label="This work, AD=3 (Lean 4.37.0, 11 AND)")
+    ax1.scatter([32, 32], [96, 94], s=85, marker="D", color="#1E8449", edgecolor="white", linewidth=1.2,
+                zorder=5, label="This work, AD=2 Lean reference (96, 94)")
 
-    ax1.scatter([12], [51], s=85, marker="s", color="#C0392B", edgecolor="white", linewidth=1.1,
-                zorder=4, label="SLICE (TCHES 2026): 12 AND, 51 gates (AD=3)")
-    ax1.scatter([11, 11], [44, 41], s=95, marker="o", color="#0B5394", edgecolor="white", linewidth=1.2,
-                zorder=5, label="This work, AD=3 (Lean 4.37.0 verified)")
-    ax1.scatter([32, 32], [96, 94], s=95, marker="D", color="#1E8449", edgecolor="white", linewidth=1.2,
-                zorder=5, label="This work, optimal AD=2 (first explicit)")
-
-    # Connect exact FIDES AD=3 <-> AD=2 trade-off
-    ax1.plot([11, 32], [44, 96], color="#555555", linestyle=":", linewidth=1.3, zorder=2)
-    ax1.text(20.8, 74.5, "Depth-3 $\\leftrightarrow$ Depth-2\ntrade-off (exact FIDES)",
-             fontsize=7.9, color="#444444", ha="center", rotation=26)
-
-    # Improvement arrow from SLICE to our exact FIDES
-    ax1.annotate("", xy=(11.12, 44.6), xytext=(11.9, 50.3),
+    # Improvement arrow from SLICE AD=3 (12 AND, 51) to our 11-AND FIDES/Dillon circuits
+    ax1.annotate("", xy=(11.12, 45.4), xytext=(11.9, 50.3),
                  arrowprops=dict(arrowstyle="->", color="#1E8449", lw=1.6))
-    ax1.text(15.2, 50.5, "$-1$ AND (new MC!)\n$-7$ gates ($-13.7\\%$)",
-             color="#1E8449", fontsize=8.2, fontweight="bold", va="center")
+    ax1.text(14.5, 51.8, "$-1$ AND (new MC!)\n$-6$ FIDES / $-7$ Dillon",
+             color="#1E8449", fontsize=7.9, fontweight="bold", va="center")
 
-    ax1.annotate("SLICE (TCHES 2026)\n12 AND, 51 gates", xy=(12, 51), xytext=(11.5, 64.5),
-                 fontsize=8.1, color="#922B21",
+    ax1.annotate("SLICE '26 (AD=3)\n12 AND, 51 gates", xy=(12, 51), xytext=(10.2, 67.0),
+                 fontsize=7.9, color="#922B21",
                  arrowprops=dict(arrowstyle="-", color="#C0392B", lw=0.8))
-    ax1.annotate("FIDES-44 (11 AND, AD=3)", xy=(11, 44), xytext=(15.5, 42.5),
-                 fontsize=8.2, fontweight="bold", color="#0B5394",
+    ax1.annotate("SLICE '26 (AD=2, LD=7)\n20 AND, 69 gates", xy=(20, 69), xytext=(21.5, 60.0),
+                 fontsize=7.9, color="#922B21",
+                 arrowprops=dict(arrowstyle="-", color="#C0392B", lw=0.8))
+    ax1.annotate("FIDES '13: 45 / Dillon '10: 44\n(11 AND, AD=3, 0 NOT)", xy=(11, 44.5), xytext=(15.5, 43.2),
+                 fontsize=7.9, fontweight="bold", color="#0B5394", va="center",
                  arrowprops=dict(arrowstyle="-", color="#0B5394", lw=0.8))
-    ax1.annotate("Dillon EA-41 (11 AND, AD=3)", xy=(11, 41), xytext=(15.5, 34.8),
-                 fontsize=8.2, fontweight="bold", color="#0B5394",
+    ax1.annotate("Open Butterfly EA: 41 (11 AND)", xy=(11, 41), xytext=(15.5, 34.5),
+                 fontsize=7.9, fontweight="bold", color="#0B5394", va="center",
                  arrowprops=dict(arrowstyle="-", color="#0B5394", lw=0.8))
-    ax1.annotate("FIDES-96 (AD=2)\n& EA-94 (AD=2)", xy=(32, 94.0), xytext=(34.4, 79.5),
-                 fontsize=8.2, fontweight="bold", color="#1E8449", ha="right", va="center",
+    ax1.annotate("Dillon-96 & EA-94\n(AD=2 Lean witness)", xy=(32, 94.5), xytext=(34.4, 80.5),
+                 fontsize=7.8, fontweight="bold", color="#1E8449", ha="right", va="center",
                  arrowprops=dict(arrowstyle="-", color="#1E8449", lw=0.8))
 
     ax1.set_xlim(8.5, 35.5)
     ax1.set_ylim(29, 109)
     ax1.set_xlabel("Number of AND Gates (Multiplicative Complexity)")
-    ax1.set_ylabel("Total Gates in $\\{\\mathrm{AND}, \\mathrm{XOR}\\}$ ($0$ XNOR, $0$ NOT)")
-    ax1.set_title("(a) Dillon / FIDES 6-Bit APN Frontier ($\\delta=2,\\, \\mathrm{NL}=24$)")
+    ax1.set_ylabel("Total Gates in $\\{\\mathrm{AND}, \\mathrm{XOR}, \\mathrm{XNOR}\\}$ ($0$ NOT)")
+    ax1.set_title("(a) Dillon (2010) & FIDES (CHES 2013) 6-Bit APN Frontier")
     ax1.grid(True, linestyle=":", alpha=0.45)
-    ax1.legend(loc="upper left", frameon=True, framealpha=0.96, fontsize=7.6)
+    ax1.legend(loc="upper left", frameon=True, framealpha=0.96, fontsize=7.4)
 
     # --- Panel (b): Exact Grassmannian Gr(2,6)/Y Hit-Count Distribution ---
     params = [(2, 1), (4, 1), (4, 2), (6, 1), (6, 4)]
@@ -483,9 +479,9 @@ def make_fig2():
                 label=f"$(a,b)={p}$")
 
     # Annotate the exact zero bar at hits >= 3
-    ax2.annotate("EXACTLY 0 across all\n497 forms $\\times$ 5 APN params\n$\\Rightarrow$ 4-AND Layer 3 IMPOSSIBLE!",
-                 xy=(3.0, 5), xytext=(2.48, 255),
-                 fontsize=8.0, fontweight="bold", color="#C0392B", ha="center",
+    ax2.annotate("EXACTLY 0 across all\n497 forms $\\times$ 5 APN params\n$\\Rightarrow$ 4-AND Layer 3 mod $Y$ IMPOSSIBLE",
+                 xy=(3.0, 5), xytext=(2.42, 255),
+                 fontsize=7.8, fontweight="bold", color="#C0392B", ha="center",
                  bbox=dict(boxstyle="round,pad=0.35", facecolor="#FDEDEC", edgecolor="#C0392B", lw=0.9),
                  arrowprops=dict(arrowstyle="->", color="#C0392B", lw=1.4))
 
@@ -494,7 +490,7 @@ def make_fig2():
     ax2.set_ylim(0, 415)
     ax2.set_ylabel("Count of Projected Forms $r \\in \\mathcal{R}$ ($|\\mathcal{R}| = 497$)")
     ax2.set_xlabel("Coset Intersections $|(r + V_{a,b}) \\cap \\mathcal{R}|$")
-    ax2.set_title("(b) Grassmannian $\\mathrm{Gr}(2,6)/Y$ Rank Spectrum")
+    ax2.set_title("(b) Open Butterfly $\\mathrm{Gr}(2,6)/Y$ Rank Spectrum")
     ax2.grid(True, axis="y", linestyle=":", alpha=0.45)
     ax2.legend(loc="upper right", ncol=2, frameon=True, framealpha=0.95, fontsize=7.6)
 
@@ -530,7 +526,7 @@ def make_fig3():
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.7), dpi=300,
                                    gridspec_kw={"width_ratios": [1.0, 1.25]})
 
-    # --- Panel (a): Exact Per-Layer AND-Gate Distribution across 8 Flagship Circuits ---
+    # --- Panel (a): Exact Per-Layer AND-Gate Distribution across 10 Flagship Circuits ---
     layer_specs = [
         ("aes_sbox_32and_ad5.json",            "AES-108 (AD=5)"),
         ("aes_sbox_33and_ad4.json",            "AES-109 (AD=4)"),
@@ -538,8 +534,9 @@ def make_fig3():
         ("s2_tower_inv_AD5_32AND.json",        "TowerInv-96 (AD=5)"),
         ("s2_tower_inv_AD4_33AND.json",        "TowerInv-98 (AD=4)"),
         ("s2_tower_inv_AD3_42AND.json",        "TowerInv-112 (AD=3)"),
-        ("dillon_fides_6bit_11and_ad3.json",   "FIDES-44 (AD=3)"),
-        ("dillon_fides_6bit_ad2.json",         "FIDES-96 (AD=2)"),
+        ("dillon_2010_6bit_11and_ad3.json",    "Dillon10-44 (AD=3)"),
+        ("fides_ches2013_6bit_11and_ad3.json", "FIDES13-45 (AD=3)"),
+        ("dillon_2010_6bit_ad2.json",          "Dillon10-96 (AD=2)"),
         ("s2_md2_16and_chi53.json",            "Chi53-63 (AD=2)"),
     ]
     y_pos = np.arange(len(layer_specs))
@@ -569,7 +566,7 @@ def make_fig3():
     ax1.grid(True, axis="x", linestyle=":", alpha=0.45)
     ax1.legend(loc="lower right", ncol=2, frameon=True, framealpha=0.95, fontsize=7.6)
 
-    # --- Panel (b): Stacked Gate-Type Breakdown Across ALL 15 Verified Circuits ---
+    # --- Panel (b): Stacked Gate-Type Breakdown Across ALL 16 Verified Circuits ---
     all_specs = [
         ("aes_sbox_32and_ad5.json",            "AES-108 (AD=5)"),
         ("aes_sbox_33and_ad4.json",            "AES-109 (AD=4)"),
@@ -582,10 +579,11 @@ def make_fig3():
         ("s2_tower_inv_AD3_42AND.json",        "TowerInv-112 (AD=3)"),
         ("s2_md2_16and_chi53.json",            "Chi53-63 (AD=2)"),
         ("s2_md3_18and_minv6_involutory.json", "Minv6-72 (AD=3)"),
-        ("dillon_fides_6bit_11and_ad3.json",   "FIDES-44 (AD=3)"),
-        ("dillon_ea_best_6bit_11and_ad3.json", "DillonEA-41 (AD=3)"),
-        ("dillon_fides_6bit_ad2.json",         "FIDES-96 (AD=2)"),
-        ("dillon_ea_6bit_ad2.json",            "DillonEA-94 (AD=2)"),
+        ("dillon_2010_6bit_11and_ad3.json",    "Dillon10-44 (AD=3)"),
+        ("fides_ches2013_6bit_11and_ad3.json", "FIDES13-45 (AD=3)"),
+        ("dillon_ea_best_6bit_11and_ad3.json", "OpenBfly-41 (AD=3)"),
+        ("dillon_2010_6bit_ad2.json",          "Dillon10-96 (AD=2)"),
+        ("dillon_ea_6bit_ad2.json",            "OpenBfly-94 (AD=2)"),
     ]
     y2 = np.arange(len(all_specs))
     stats_all = [load_circuit_profile(fn)[0] for fn, _ in all_specs]
@@ -607,7 +605,7 @@ def make_fig3():
     ax2.invert_yaxis()
     ax2.set_xlim(0, 152)
     ax2.set_xlabel("Total Combinational Gates")
-    ax2.set_title("(b) Gate-Type Composition (All 15 Verified Circuits)")
+    ax2.set_title("(b) Gate-Type Composition (All 16 Verified Circuits)")
     ax2.grid(True, axis="x", linestyle=":", alpha=0.45)
     ax2.legend(loc="center right", bbox_to_anchor=(0.99, 0.25), ncol=2, frameon=True, framealpha=0.96, fontsize=7.8)
 

@@ -7,6 +7,7 @@ import SboxAES108.Records.Aes108
 import SboxAES108.Records.Aes109Ad4
 import SboxAES108.Records.Aes126Ad3
 import SboxAES108.Records.Dillon11And
+import SboxAES108.Records.Fides11And
 import SboxAES108.Records.DillonAd2
 import SboxAES108.Records.Sm4
 import SboxAES108.Records.TowerInvolutory
@@ -16,9 +17,10 @@ import SboxAES108.Records.CustomLowAd3Inv
 /-!
 # Master Theorem Suite: 2026 Cryptographic S-Box World Records (Pure-Kernel Lean 4.37.0)
 
-Combines all 15 flagship circuit verifications and both mathematical impossibility
-theorems into clean, top-level master theorems with zero `sorry`, zero `native_decide`,
-and strictly standard Lean axioms.
+Combines all 16 flagship circuit verifications, exact Dillon (2010) ↔ FIDES (CHES 2013)
+affine equivalence, and both mathematical impossibility theorems (including the unconditional
+general-circuit theorem `gf16_5and_ad2_impossible_general`) into clean, top-level master
+theorems with zero `sorry`, zero `native_decide`, and strictly standard Lean axioms.
 -/
 
 namespace SboxAES108
@@ -49,35 +51,48 @@ theorem master_aes_records :
   · rcases aes126Ad3_metrics with ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
     exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, aes126Ad3_correct⟩
 
-/-- **Master Theorem 2 — Dillon / FIDES 6-Bit APN World-Record Suite (`11 AND / 44` & `41` @ AD=3, `32 AND / 96` & `94` @ AD=2)**:
-    All four 6-bit circuits are valid `{AND, XOR}` DAGs (`0 XNOR, 0 NOT`), bijective,
-    **APN (`DiffUniform 2`)**, exact `Nonlinearity 24`, exact `AlgDegree 4`, and the two
-    FIDES circuits match the exact FIDES / Dillon 6-bit APN lookup table on all 64 inputs. -/
+/-- **Master Theorem 2 — Dillon (2010), Exact FIDES (CHES 2013), and Open Butterfly 6-Bit APN Suite**:
+    - Exact Dillon (2010): `44` gates (`11 AND + 33 XOR`, `AD=3, LD=11`, `0 NOT`) and `96` gates (`AD=2`, `32 AND`)
+    - Exact FIDES (CHES 2013): `45` gates (`11 AND + 32 XOR + 2 XNOR`, `AD=3, LD=14`, `0 NOT`)
+    - Open Butterfly EA-class: `41` gates (`11 AND + 30 XOR`, `AD=3, LD=11`) and `94` gates (`AD=2`, `32 AND`)
+    - Exact affine equivalence `dillon2010Table x = fides2013Table (fidesAffineA x)` and APN certification. -/
 theorem master_dillon_apn_records :
-    (dillonFides11Circuit.wf = true ∧ dillonFides11Circuit.totalGates = 44 ∧
-      dillonFides11Circuit.countAnd = 11 ∧ dillonFides11Circuit.andDepth = 3 ∧
-      (∀ x : BitVec 6, dillonFides11Circuit.evalBitVec 6 x = fidesDillon x) ∧
-      DiffUniform (dillonFides11Circuit.evalBitVec 6) 2 ∧ Nonlinearity (dillonFides11Circuit.evalBitVec 6) 24) ∧
+    (dillon2010_11Circuit.wf = true ∧ dillon2010_11Circuit.totalGates = 44 ∧
+      dillon2010_11Circuit.countAnd = 11 ∧ dillon2010_11Circuit.countNot = 0 ∧
+      dillon2010_11Circuit.andDepth = 3 ∧
+      (∀ x : BitVec 6, dillon2010_11Circuit.evalBitVec 6 x = dillon2010Table x) ∧
+      DiffUniform (dillon2010_11Circuit.evalBitVec 6) 2 ∧ Nonlinearity (dillon2010_11Circuit.evalBitVec 6) 24) ∧
+    (fidesChes2013_11Circuit.wf = true ∧ fidesChes2013_11Circuit.totalGates = 45 ∧
+      fidesChes2013_11Circuit.countAnd = 11 ∧ fidesChes2013_11Circuit.countNot = 0 ∧
+      fidesChes2013_11Circuit.andDepth = 3 ∧
+      (∀ x : BitVec 6, fidesChes2013_11Circuit.evalBitVec 6 x = fides2013Table x) ∧
+      DiffUniform (fidesChes2013_11Circuit.evalBitVec 6) 2 ∧ Nonlinearity (fidesChes2013_11Circuit.evalBitVec 6) 24) ∧
     (dillonEa11Circuit.wf = true ∧ dillonEa11Circuit.totalGates = 41 ∧
       dillonEa11Circuit.countAnd = 11 ∧ dillonEa11Circuit.andDepth = 3 ∧
       Bijective (dillonEa11Circuit.evalBitVec 6) ∧ DiffUniform (dillonEa11Circuit.evalBitVec 6) 2 ∧
       Nonlinearity (dillonEa11Circuit.evalBitVec 6) 24 ∧ AlgDegree (dillonEa11Circuit.evalBitVec 6) 4) ∧
-    (dillonFidesAd2Circuit.wf = true ∧ dillonFidesAd2Circuit.totalGates = 96 ∧
-      dillonFidesAd2Circuit.countAnd = 32 ∧ dillonFidesAd2Circuit.andDepth = 2 ∧
-      (∀ x : BitVec 6, dillonFidesAd2Circuit.evalBitVec 6 x = fidesDillon x)) ∧
+    (dillon2010Ad2Circuit.wf = true ∧ dillon2010Ad2Circuit.totalGates = 96 ∧
+      dillon2010Ad2Circuit.countAnd = 32 ∧ dillon2010Ad2Circuit.andDepth = 2 ∧
+      (∀ x : BitVec 6, dillon2010Ad2Circuit.evalBitVec 6 x = dillon2010Table x)) ∧
     (dillonEaAd2Circuit.wf = true ∧ dillonEaAd2Circuit.totalGates = 94 ∧
       dillonEaAd2Circuit.countAnd = 32 ∧ dillonEaAd2Circuit.andDepth = 2 ∧
       Bijective (dillonEaAd2Circuit.evalBitVec 6) ∧ DiffUniform (dillonEaAd2Circuit.evalBitVec 6) 2 ∧
-      Nonlinearity (dillonEaAd2Circuit.evalBitVec 6) 24 ∧ AlgDegree (dillonEaAd2Circuit.evalBitVec 6) 4) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rcases dillonFides11_metrics with ⟨h1, h2, h3, _, _, _, h7, _⟩
-    rcases dillonFides11_crypto with ⟨_, hd, hnl, _⟩
-    exact ⟨h1, h2, h3, h7, dillonFides11_correct, hd, hnl⟩
+      Nonlinearity (dillonEaAd2Circuit.evalBitVec 6) 24 ∧ AlgDegree (dillonEaAd2Circuit.evalBitVec 6) 4) ∧
+    (∀ x : BitVec 6, dillon2010Table x = fides2013Table (fidesAffineA x)) ∧
+    (Bijective fides2013Table ∧ DiffUniform fides2013Table 2 ∧
+      Nonlinearity fides2013Table 24 ∧ AlgDegree fides2013Table 4) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, dillon2010_eq_fides2013_affine, fides2013_is_apn⟩
+  · rcases dillon2010_11_metrics with ⟨h1, h2, h3, _, _, h6, h7, _⟩
+    rcases dillon2010_11_crypto with ⟨_, hd, hnl, _⟩
+    exact ⟨h1, h2, h3, h6, h7, dillon2010_11_correct, hd, hnl⟩
+  · rcases fidesChes2013_11_metrics with ⟨h1, h2, h3, _, _, h6, h7, _⟩
+    rcases fidesChes2013_11_crypto with ⟨_, hd, hnl, _⟩
+    exact ⟨h1, h2, h3, h6, h7, fidesChes2013_11_correct, hd, hnl⟩
   · rcases dillonEa11_metrics with ⟨h1, h2, h3, _, _, _, h7, _⟩
     rcases dillonEa11_crypto with ⟨hb, hd, hnl, hdeg⟩
     exact ⟨h1, h2, h3, h7, hb, hd, hnl, hdeg⟩
-  · rcases dillonFidesAd2_metrics with ⟨h1, h2, h3, _, _, _, h7, _⟩
-    exact ⟨h1, h2, h3, h7, dillonFidesAd2_correct⟩
+  · rcases dillon2010Ad2_metrics with ⟨h1, h2, h3, _, _, _, h7, _⟩
+    exact ⟨h1, h2, h3, h7, dillon2010Ad2_correct⟩
   · rcases dillonEaAd2_metrics with ⟨h1, h2, h3, _, _, _, h7, _⟩
     rcases dillonEaAd2_crypto with ⟨hb, hd, hnl, hdeg⟩
     exact ⟨h1, h2, h3, h7, hb, hd, hnl, hdeg⟩
@@ -131,20 +146,21 @@ theorem master_custom_masking_records :
     rcases customAd3Minv6_crypto with ⟨_, hi, hd, hnl, hdeg⟩
     exact ⟨h2, h3, h7, hi, hd, hnl, hdeg⟩
 
-/-- **Master Theorem 5 — Algebraic Constructive & Exhaustive Impossibility Theorems**:
+/-- **Master Theorem 5 — Algebraic Constructive & Unconditional Impossibility Theorems**:
     1. 6-AND depth-2 $\mathbb{F}_{2^4}$ inverter exists and is certified exact.
-    2. Exhaustive cubic-span bound (`≤ 4` vectors / dim `≤ 2`) for every single depth-1 AND
-       on $\mathbb{F}_2^4$ + full cubic rank (`16` vectors / dim `4`) of $\mathbb{F}_{2^4}$ inversion
-       (implying `gf16_5and_ad2_impossible`).
-    3. Exhaustive Grassmannian $Gr(2, 6)$ coset bound across all 5 APN Open Butterfly parameters
+    2. **Unconditional General-Circuit Impossibility** (`gf16_5and_ad2_impossible_general`):
+       NO well-formed 4-bit circuit over `{AND, XOR, XNOR, NOT}` with `andDepth ≤ 2` and
+       `countAnd ≤ 5` can compute `gf16InvStd`.
+    3. Exhaustive Grassmannian $Gr(2, 6)/Y$ coset bound across all 5 APN Open Butterfly parameters
        (implying `dillon_gr26_4and_impossible`). -/
 theorem master_impossibility_theorems :
     (gf16Inv6AndAd2.countAnd = 6 ∧ gf16Inv6AndAd2.andDepth = 2 ∧
       (∀ x : BitVec 4, gf16TowerToStd (gf16Inv6AndAd2.evalBitVec 4 x) = gf16InvStd (gf16TowerToStd x))) ∧
-    (∀ m1 m2 : Nat, m1 < 16 → m2 < 16 → singleQuadCubicSpanSize m1 m2 ≤ 4) ∧
+    (∀ c : Circuit, c.nIn = 4 → c.nOut = 4 → c.wf = true → c.andDepth ≤ 2 → c.countAnd ≤ 5 →
+      ¬ (∀ x : BitVec 4, c.evalBitVec 4 x = gf16InvStd x)) ∧
     (([(2,1), (4,1), (4,2), (6,1), (6,4)] : List (Nat × Nat)).all (fun (a, b) => checkGr26No4And a b) = true) :=
   ⟨⟨gf16_6and_ad2_metrics.2.1, gf16_6and_ad2_metrics.2.2, gf16_6and_ad2_correct.1⟩,
-   gf16_single_quad_cubic_dim_le_2,
+   gf16_5and_ad2_impossible_general,
    dillon_gr26_all5_max2_hits⟩
 
 end SboxAES108
